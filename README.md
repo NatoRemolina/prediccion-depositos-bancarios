@@ -10,7 +10,7 @@ Proyecto aplicado del módulo **Metodologías Ágiles para el Desarrollo de Proy
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 1 · Entendimiento del negocio y carga de datos | [Marco de proyecto](docs/business_understanding/project_charter.md) · [definición de los datos](docs/data/data_definition.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) | Entregada |
+| 1 · Entendimiento del negocio y carga de datos | [Marco de proyecto](docs/business_understanding/project_charter.md) · [definición de los datos](docs/data/data_definition.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook de la fase](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | Entregada |
 | 2 · Preprocesamiento y análisis exploratorio | [Resumen de datos](docs/data/data_summary.md) | Pendiente |
 | 3 · Modelamiento | [Modelo base](docs/modeling/baseline_models.md) · [reporte del modelo](docs/modeling/model_report.md) | Pendiente |
 | 4 · Despliegue | [Documento de despliegue](docs/deployment/deploymentdoc.md) | Pendiente |
@@ -53,6 +53,7 @@ Sigue la plantilla [Team Data Science Process](https://github.com/mindlab-unal/t
 | Carpeta | Contenido |
 |---|---|
 | `docs/` | Documentos de cada etapa de la metodología |
+| `notebooks/` | Un notebook por fase, ejecutado y con salidas, que reúne los documentos y el código de esa fase |
 | `scripts/` | Puntos de entrada ejecutables: adquisición, análisis exploratorio, preprocesamiento, entrenamiento y evaluación |
 | `src/depositos/` | Paquete de Python con el código reutilizable |
 | `data/` | Datos crudos y procesados. No se versiona en Git; se genera con el script de adquisición |
