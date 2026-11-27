@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools", "setuptools-scm"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "depositos"
+version = "0.1.0"
+authors = [{name = "Natalia Patricia Remolina Rodríguez"}]
+description = "Predicción de aceptación de depósitos a término en campañas de telemercadeo bancario"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "pandas",
+    "requests",
+]
+
+[tool.setuptools.packages.find]
+where = ["src/"]
