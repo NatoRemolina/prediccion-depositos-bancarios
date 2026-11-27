@@ -40,7 +40,7 @@ Estimar la probabilidad de que la variable `y` valga `yes` usando solo informaci
 | Capacidad de ordenar clientes | ROC AUC de 0,75 o más | Conjunto de prueba, sin usar la variable `duration` |
 | Utilidad comercial | Contactando al 20 % de clientes con mayor puntaje se captura el 50 % o más de las aceptaciones | Curva de ganancia en el conjunto de prueba |
 | Mejora frente a no tener modelo | Tasa de aceptación en ese 20 % de al menos 2,5 veces la tasa base de 11,27 % | *Lift* en el conjunto de prueba |
-| Reproducibilidad | Una persona ajena al equipo obtiene los mismos datos y métricas siguiendo el README | Ejecución desde un clon limpio del repositorio |
+| Reproducibilidad | Una persona ajena al proyecto obtiene los mismos datos y métricas siguiendo el README | Ejecución desde un clon limpio del repositorio |
 | Despliegue | El servicio responde una predicción válida para un cliente de ejemplo | Prueba del punto de entrada del servicio |
 
 ### Excluye:
@@ -75,12 +75,12 @@ Se sigue **Team Data Science Process**, con la estructura de este repositorio, y
 
 - **Repositorio único en GitHub,** con la rama `main` siempre funcional.
 - **Una entrega por semana:** cada fase termina con commits que agregan los documentos de `docs/` y el código de `scripts/` y `src/` correspondientes.
-- **Ramas cortas por tarea** y revisión de un compañero antes de integrar a `main`.
+- **Ramas cortas por tarea,** integradas a `main` después de comprobar que el código corre desde un clon limpio.
 - **Mensajes de commit descriptivos,** en español, que indiquen la fase y el cambio.
 - **Código reutilizable en `src/depositos`** y puntos de entrada ejecutables en `scripts/`.
 - **Datos fuera de Git:** se obtienen con el script de adquisición y se verifican con una huella SHA-256. Desde la segunda fase se versionan con DVC.
 - **Experimentos registrados con MLflow** desde la fase de modelamiento.
-- **Seguimiento semanal:** una reunión corta para revisar avances, bloqueos y el plan de la semana siguiente.
+- **Seguimiento semanal:** una revisión corta de avances, bloqueos y plan de la semana siguiente, registrada en los mensajes de commit y en los documentos de la fase.
 
 ## Cronograma
 
@@ -96,9 +96,9 @@ Las fechas de la primera etapa corresponden a la entrega oficial. Las siguientes
 
 ## Equipo del Proyecto
 
-- **Natalia Patricia Remolina Rodríguez,** líder del proyecto y responsable de datos y modelamiento.
-- **Integrante 2,** por confirmar.
-- **Integrante 3,** por confirmar.
+- **Natalia Patricia Remolina Rodríguez,** líder y única integrante del proyecto. Responde por el entendimiento del negocio, los datos, el modelamiento, el despliegue y la documentación.
+
+El proyecto se desarrolla de forma individual.
 
 ## Presupuesto
 
@@ -112,7 +112,7 @@ El proyecto no tiene presupuesto monetario asignado. Se desarrolla con herramien
 | Cómputo en equipos personales y Google Colab | Sin costo |
 | Despliegue en un servicio con capa gratuita | Sin costo |
 
-El esfuerzo estimado es de 6 a 8 horas semanales por integrante durante cuatro semanas.
+El esfuerzo estimado es de 8 a 10 horas semanales durante cuatro semanas.
 
 ## Stakeholders
 
@@ -120,7 +120,7 @@ El esfuerzo estimado es de 6 a 8 horas semanales por integrante durante cuatro s
 - **Asesores del centro de contacto,** usuarios finales. Esperan una lista priorizada y fácil de interpretar.
 - **Área de riesgo y cumplimiento.** Espera que el uso de datos personales y de variables sensibles esté justificado y documentado.
 - **Equipo docente del módulo,** profesor Jorge E. Camargo y asistentes docentes. Evalúa cada entrega con la rúbrica del curso.
-- **Equipo del proyecto.** Responde por el desarrollo y la documentación.
+- **Responsable del proyecto.** Responde por el desarrollo y la documentación.
 
 ## Aprobaciones
 

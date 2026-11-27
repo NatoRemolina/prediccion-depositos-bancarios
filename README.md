@@ -61,8 +61,6 @@ Sigue la plantilla [Team Data Science Process](https://github.com/mindlab-unal/t
 ## Equipo
 
 - Natalia Patricia Remolina Rodríguez
-- Integrante 2, por confirmar
-- Integrante 3, por confirmar
 
 ## Fuente de los datos
 
