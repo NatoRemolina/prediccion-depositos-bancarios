@@ -18,7 +18,7 @@ Proyecto aplicado del módulo **Metodologías Ágiles para el Desarrollo de Proy
 
 ## Cómo reproducir el proyecto
 
-Requiere Python 3.9 o superior.
+Requiere Python 3.10 o superior.
 
 ```bash
 git clone <url-del-repositorio>
@@ -42,6 +42,15 @@ Clientes que aceptan el depósito: 11.27%
 
 El segundo limpia los datos, los divide en entrenamiento y prueba y los guarda en `data/processed/`. El tercero calcula las tablas del análisis exploratorio y regenera las figuras de `docs/data/figuras/`.
 
+**Pruebas automáticas.** El preprocesamiento tiene pruebas que no necesitan descargar datos:
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+**Versiones comprobadas.** El flujo completo se ejecutó con Python 3.12 y 3.14, y con pandas 2.3 y 3.1, con resultados idénticos.
+
 Para usar los datos desde Python:
 
 ```python
@@ -60,6 +69,7 @@ Sigue la plantilla [Team Data Science Process](https://github.com/mindlab-unal/t
 | `notebooks/` | Un notebook por fase, ejecutado y con salidas, que reúne los documentos y el código de esa fase |
 | `scripts/` | Puntos de entrada ejecutables: adquisición, análisis exploratorio, preprocesamiento, entrenamiento y evaluación |
 | `src/depositos/` | Paquete de Python con el código reutilizable |
+| `tests/` | Pruebas automáticas del preprocesamiento |
 | `data/` | Datos crudos y procesados. No se versiona en Git; se genera con el script de adquisición |
 | `pyproject.toml` | Definición del paquete y sus dependencias |
 

@@ -28,6 +28,10 @@ def main() -> None:
     print(f"Columnas eliminadas: {', '.join(resumen['columnas_eliminadas'])}")
     print(f"Columnas nuevas: {', '.join(resumen['columnas_nuevas'])}")
     print(f"Tasa de aceptación: {resumen['tasa_aceptacion']:.2%}")
+    print("Faltantes conservados, por columna:")
+    for columna, conteo in resumen["faltantes"].items():
+        filas = conteo["celdas_vacias"] + conteo["valor_unknown"]
+        print(f"  {columna:<20} {filas:>6,} filas · {conteo['porcentaje']:.2f} %")
     print(
         f"Entrenamiento: {particion['filas_entrenamiento']:,} filas, "
         f"{particion['tasa_entrenamiento']:.2%} de aceptación"

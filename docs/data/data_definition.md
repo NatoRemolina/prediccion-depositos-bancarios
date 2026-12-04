@@ -1,5 +1,19 @@
 # Definición de los datos
 
+## Relación de los datos con el proyecto
+
+El proyecto busca estimar, **antes de la llamada**, la probabilidad de que un cliente acepte un depósito a término. Esa condición define qué datos sirven y cómo se usan:
+
+| Necesidad del proyecto | Cómo la cubren los datos |
+|---|---|
+| Una decisión que predecir | La variable `y` registra si cada contacto terminó en aceptación |
+| Información disponible antes de llamar | Datos del cliente, historial de campañas e indicadores económicos del periodo: 20 variables de entrada |
+| Evitar información del futuro | `duration` solo se conoce al colgar, así que se elimina en el preprocesamiento |
+| Medir el modelo sobre contactos no vistos | La partición de prueba se fija en el preprocesamiento, con semilla |
+| Vigilar cambios en el tiempo | El archivo viene en orden cronológico; la columna `orden` lo conserva para la partición temporal y el monitoreo |
+
+Cada fila es un contacto telefónico. El detalle de cada variable está en el [diccionario de datos](data_dictionary.md) y su análisis en el [reporte de datos](data_summary.md).
+
 ## Origen de los datos
 
 - **Conjunto:** *Bank Marketing*, versión `bank-additional-full`.
@@ -101,7 +115,24 @@ El preprocesamiento convierte los datos crudos en una tabla lista para explorar 
 | 6 | Da orden a las categorías de `month`, `day_of_week` y `education` | Conserva su secuencia natural en tablas y figuras |
 | 7 | Divide en entrenamiento y prueba, 80 % y 20 %, de forma estratificada y con semilla 42 | Deja fija la prueba desde ahora, para que ninguna decisión posterior la use |
 
-Los faltantes codificados como `unknown` **se conservan** como categoría propia; la justificación está en el [reporte de datos](data_summary.md).
+### Manejo de valores faltantes
+
+Los datos tienen faltantes en dos formas, y cada una se maneja de manera distinta. La función `resumir_faltantes` los cuenta y deja el resultado en `resumen_preprocesamiento.json`.
+
+| Forma del faltante | Dónde aparece | Qué se hace | Por qué |
+|---|---|---|---|
+| Texto `unknown` | `default`, `education`, `housing`, `loan`, `job` y `marital` | **Se conserva** como una categoría más | Que el banco no conozca el dato es informativo: en `default`, quienes figuran como `unknown` aceptan el 5,15 % frente al 12,88 % del resto. Imputar con la moda borraría esa señal |
+| Código 999 | `pdays` | **Se convierte** en un indicador, `contacto_previo`, y en una cantidad que queda vacía cuando no aplica, `dias_desde_contacto` | 999 no es una cantidad de días; dejarlo como número engañaría a cualquier modelo |
+| Celda vacía | `dias_desde_contacto`, en el 96,32 % de las filas | **Se deja vacía** en los datos procesados | Su imputación depende del modelo y debe ajustarse solo con el entrenamiento, así que se hace en la fase de modelamiento |
+
+### Pruebas automáticas
+
+El archivo [`tests/test_preprocesamiento.py`](../../tests/test_preprocesamiento.py) comprueba el preprocesamiento sobre una tabla pequeña, sin descargar datos: eliminación de duplicados, separación de `pdays`, eliminación de `duration`, objetivo binario, categorías ordenadas, conteo de faltantes y partición disjunta, estratificada y reproducible. Se ejecutan con:
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
 ### Validaciones del preprocesamiento
 
@@ -146,6 +177,16 @@ Filas limpias: 41,176 · Columnas: 22
 Columnas eliminadas: pdays, duration
 Columnas nuevas: orden, contacto_previo, dias_desde_contacto
 Tasa de aceptación: 11.27%
+Faltantes conservados, por columna:
+  job                     330 filas · 0.80 %
+  marital                  80 filas · 0.19 %
+  education             1,730 filas · 4.20 %
+  default               8,596 filas · 20.88 %
+  housing                 990 filas · 2.40 %
+  loan                    990 filas · 2.40 %
+  dias_desde_contacto  39,661 filas · 96.32 %
 Entrenamiento: 32,940 filas, 11.27% de aceptación
 Prueba: 8,236 filas, 11.27% de aceptación
 ```
+
+Los conteos de `unknown` de esta salida se calculan sobre las 41.176 filas limpias; los del reporte de datos, sobre las 41.188 originales. Por eso difieren en una o dos filas.

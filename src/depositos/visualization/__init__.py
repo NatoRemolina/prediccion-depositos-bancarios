@@ -3,6 +3,7 @@
 from depositos.visualization.eda import (
     calidad,
     guardar_figuras,
+    perfiles_repetidos,
     ranking_variables,
     resumen_numericas,
     tasa_en_el_tiempo,
@@ -12,6 +13,7 @@ from depositos.visualization.eda import (
 __all__ = [
     "calidad",
     "guardar_figuras",
+    "perfiles_repetidos",
     "ranking_variables",
     "resumen_numericas",
     "tasa_en_el_tiempo",

@@ -17,6 +17,7 @@ from depositos.database import cargar_datos
 from depositos.visualization import (
     calidad,
     guardar_figuras,
+    perfiles_repetidos,
     ranking_variables,
     resumen_numericas,
     tasa_por_categoria,
@@ -35,9 +36,11 @@ def main() -> None:
     crudos = cargar_datos(args.crudos)
     limpios = pd.read_parquet(procesados / "depositos.parquet")
     entrenamiento = pd.read_parquet(procesados / "train.parquet")
+    prueba = pd.read_parquet(procesados / "test.parquet")
 
     resumen = {
         "calidad": calidad(crudos),
+        "perfiles_repetidos": perfiles_repetidos(limpios, entrenamiento, prueba),
         "numericas": resumen_numericas(limpios).round(4).to_dict(orient="records"),
         "categoricas": {
             c: tasa_por_categoria(limpios, c).round(2).astype({c: str}).to_dict(orient="records")
@@ -53,6 +56,13 @@ def main() -> None:
 
     print(f"Filas analizadas: {len(limpios):,} · Entrenamiento para el ranking: {len(entrenamiento):,}")
     print(f"Resumen guardado en {salida}")
+    repetidos = resumen["perfiles_repetidos"]
+    print(
+        f"Perfiles de entrada distintos: {repetidos['perfiles_distintos']:,} · "
+        f"filas de prueba con perfil ya visto en entrenamiento: "
+        f"{repetidos['filas_de_prueba_con_perfil_en_entrenamiento']:,}, "
+        f"{repetidos['porcentaje_de_prueba']:.2f} %"
+    )
     print("Variables con mayor información mutua:")
     for fila in resumen["ranking"][:5]:
         print(f"  {fila['variable']:<16} {fila['informacion_mutua']:.4f}")

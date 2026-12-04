@@ -6,6 +6,7 @@ from depositos.preprocessing.limpieza import (
     dividir,
     ejecutar,
     preprocesar,
+    resumir_faltantes,
     validar_preprocesado,
 )
 
@@ -15,5 +16,6 @@ __all__ = [
     "dividir",
     "ejecutar",
     "preprocesar",
+    "resumir_faltantes",
     "validar_preprocesado",
 ]

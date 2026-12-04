@@ -73,6 +73,34 @@ def calidad(crudos: pd.DataFrame) -> dict:
     }
 
 
+def perfiles_repetidos(datos: pd.DataFrame, entrenamiento: pd.DataFrame, prueba: pd.DataFrame) -> dict:
+    """Mide cuántos contactos comparten exactamente las mismas variables de entrada.
+
+    Sin ``duration``, dos llamadas a clientes con el mismo perfil en el mismo
+    periodo son indistinguibles para el modelo. Interesa por dos razones: los
+    perfiles con resultados contradictorios ponen un techo a lo que cualquier
+    modelo puede acertar, y los perfiles presentes a la vez en entrenamiento y
+    prueba pueden favorecer a los modelos que memorizan.
+    """
+    entradas = [c for c in datos.columns if c not in NO_SON_ENTRADAS]
+    huella = lambda tabla: pd.util.hash_pandas_object(tabla[entradas].astype(str), index=False)
+
+    grupos = datos.assign(_perfil=huella(datos).values).groupby("_perfil")[OBJETIVO].agg(["size", "mean"])
+    repetidos = grupos[grupos["size"] > 1]
+    contradictorios = repetidos[(repetidos["mean"] > 0) & (repetidos["mean"] < 1)]
+    vistas = huella(prueba).isin(set(huella(entrenamiento)))
+
+    return {
+        "perfiles_distintos": int(len(grupos)),
+        "perfiles_repetidos": int(len(repetidos)),
+        "filas_en_perfiles_repetidos": int(repetidos["size"].sum()),
+        "perfiles_contradictorios": int(len(contradictorios)),
+        "filas_en_perfiles_contradictorios": int(contradictorios["size"].sum()),
+        "filas_de_prueba_con_perfil_en_entrenamiento": int(vistas.sum()),
+        "porcentaje_de_prueba": round(float(vistas.mean() * 100), 2),
+    }
+
+
 def tasa_por_categoria(datos: pd.DataFrame, columna: str) -> pd.DataFrame:
     """Número de contactos y tasa de aceptación de cada valor de una variable."""
     tabla = (

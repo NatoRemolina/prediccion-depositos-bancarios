@@ -63,6 +63,7 @@ El análisis descriptivo usa todos los datos limpios. El ranking de variables se
 | Valores extremos en `age` | 469 filas sobre 69,5 años; máximo 98 | Se conservan: son clientes reales y aceptan más |
 | Llamadas de duración 0 | 4 | Sin efecto: `duration` se elimina |
 | Errores de tipo o de rango | Ninguno | La carga valida tipos, columnas y valores del objetivo |
+| Perfiles de entrada repetidos | 1.704 perfiles compartidos por 3.713 filas | Se conservan: son llamadas distintas. Se documenta su efecto; ver abajo |
 
 **Faltantes codificados como `unknown`**
 
@@ -80,6 +81,16 @@ El análisis descriptivo usa todos los datos limpios. El ranking de variables se
 **Por qué se elimina `duration`.** La mediana de la llamada es de 163,5 segundos cuando el cliente rechaza y de 449 cuando acepta. La diferencia es enorme, pero la duración es consecuencia del interés del cliente y solo se conoce al colgar. No sirve para decidir a quién llamar.
 
 ![Duración de la llamada según el resultado](figuras/07_duracion.png)
+
+**Perfiles de entrada repetidos.** Al quitar `duration`, dos llamadas a clientes con las mismas características en el mismo periodo quedan idénticas para el modelo. No son duplicados que deban borrarse, porque son contactos distintos, pero tienen dos consecuencias que se miden con la función `perfiles_repetidos`:
+
+| Medida | Valor | Consecuencia |
+|---|---:|---|
+| Perfiles de entrada distintos | 39.167 de 41.176 filas | La mayoría de los contactos son únicos |
+| Perfiles con resultados contradictorios | 237 perfiles, 540 filas | El mismo perfil a veces acepta y a veces no: ningún modelo puede acertar todas esas filas |
+| Filas de prueba cuyo perfil también está en entrenamiento | 626, el 7,60 % | Un modelo que memoriza puede verse favorecido en esas filas |
+
+Para la fase de modelamiento esto implica reportar la métrica también sobre las filas de prueba con perfil no visto, y preferir la partición temporal como evaluación más exigente.
 
 ## Variable objetivo
 
@@ -196,6 +207,8 @@ Se usa la **información mutua** entre cada variable y el objetivo, calculada co
 | 17 | `marital` | 0,001 | Cliente |
 | 18 a 20 | `day_of_week`, `housing`, `loan` | 0,000 | Sin aporte medible |
 
+**Estabilidad del ranking.** La información mutua se estima con un componente aleatorio. Repetido con cuatro semillas, el valor de `euribor3m` varía entre 0,070 y 0,075, pero las ocho primeras variables y las tres últimas son siempre las mismas. La tabla usa la semilla 0.
+
 **Lectura**
 
 - **El contexto económico domina.** Las cinco primeras posiciones son indicadores del periodo, no del cliente.
@@ -250,3 +263,4 @@ Tres de los cinco indicadores económicos son casi la misma variable. En un mode
 | `unknown` tiene valor predictivo en `default` | Conservarlo como categoría |
 | `age` y `campaign` tienen relaciones no lineales | Tramos, topes o modelos basados en árboles |
 | `day_of_week`, `housing` y `loan` no aportan | Candidatas a eliminarse |
+| El 7,60 % de la prueba repite perfiles del entrenamiento y 540 filas tienen resultados contradictorios | Reportar la métrica también sobre perfiles no vistos; el desempeño tiene un techo |

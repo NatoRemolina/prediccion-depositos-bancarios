@@ -15,6 +15,7 @@ from sklearn.model_selection import train_test_split
 
 OBJETIVO = "y"
 CODIGO_SIN_CONTACTO = 999
+VALOR_FALTANTE = "unknown"
 SEMILLA = 42
 PROPORCION_PRUEBA = 0.2
 
@@ -112,6 +113,36 @@ def validar_preprocesado(datos: pd.DataFrame) -> None:
         raise ValueError("Preprocesamiento no válido: " + "; ".join(errores))
 
 
+def resumir_faltantes(datos: pd.DataFrame) -> dict:
+    """Cuenta los valores faltantes de cada columna, en sus dos formas.
+
+    El origen no deja celdas vacías: escribe ``unknown`` en las categóricas. Esos
+    faltantes se conservan como una categoría propia, porque el hecho de que el
+    banco no conozca un dato resulta informativo; en ``default``, por ejemplo,
+    quienes figuran como ``unknown`` aceptan menos de la mitad que el resto.
+
+    La única columna con celdas vacías es ``dias_desde_contacto``, y lo está por
+    construcción en los clientes sin contacto previo. Su imputación se hace en el
+    flujo de modelamiento, ajustada solo con el entrenamiento.
+
+    Devuelve, para cada columna con faltantes, el número de filas y el porcentaje.
+    """
+    resumen = {}
+    for columna in datos.columns:
+        serie = datos[columna]
+        vacios = int(serie.isna().sum())
+        desconocidos = 0
+        if isinstance(serie.dtype, pd.CategoricalDtype):
+            desconocidos = int((serie == VALOR_FALTANTE).sum())
+        if vacios or desconocidos:
+            resumen[columna] = {
+                "celdas_vacias": vacios,
+                "valor_unknown": desconocidos,
+                "porcentaje": round((vacios + desconocidos) / len(datos) * 100, 2),
+            }
+    return resumen
+
+
 def ejecutar(datos: pd.DataFrame, destino: str | Path = "data/processed") -> dict:
     """Preprocesa, divide, valida y guarda. Devuelve un resumen de lo hecho."""
     destino = Path(destino)
@@ -134,6 +165,7 @@ def ejecutar(datos: pd.DataFrame, destino: str | Path = "data/processed") -> dic
         "columnas_nuevas": ["orden", "contacto_previo", "dias_desde_contacto"],
         "clientes_con_contacto_previo": int(limpio["contacto_previo"].sum()),
         "tasa_aceptacion": round(float(limpio[OBJETIVO].mean()), 6),
+        "faltantes": resumir_faltantes(limpio),
         "particion": {
             "semilla": SEMILLA,
             "proporcion_prueba": PROPORCION_PRUEBA,
