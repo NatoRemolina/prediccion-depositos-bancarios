@@ -12,6 +12,9 @@ dependencies = [
     "numpy",
     "pandas",
     "requests",
+    "pyarrow",
+    "scikit-learn",
+    "matplotlib",
 ]
 
 [tool.setuptools.packages.find]

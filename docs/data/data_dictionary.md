@@ -77,6 +77,22 @@ El origen no usa celdas vacías: escribe `unknown`.
 | `job` | 330 | 0,80 % |
 | `marital` | 80 | 0,19 % |
 
+## Base de datos 2: `depositos.parquet`, datos procesados
+
+Resultado del preprocesamiento descrito en la [definición de los datos](data_definition.md). Tiene 41.176 filas y 22 columnas. Conserva las variables de la base de datos 1, con estos cambios:
+
+| Variable | Descripción | Tipo de dato | Rango/Valores posibles | Fuente de datos |
+| --- | --- | --- | --- | --- |
+| `orden` | Posición de la fila en el archivo original, que sigue el orden de las fechas. No es una entrada del modelo | Entero | 0 a 41.187, sin repetidos | Derivada en el preprocesamiento |
+| `contacto_previo` | Indica si el cliente fue contactado en una campaña anterior | Entero | 0 o 1. Vale 1 en 1.515 filas, el 3,68 % | Derivada de `pdays` |
+| `dias_desde_contacto` | Días desde el último contacto de una campaña anterior | Decimal | 0 a 27; vacío cuando `contacto_previo` vale 0 | Derivada de `pdays` |
+| `y` | Indica si el cliente aceptó el depósito a término | Entero | 0: 36.537 filas. 1: 4.639 filas | Derivada de `y` |
+| `month` | Mes del último contacto | Categórica ordenada | `mar` a `dec`, en orden de calendario | Base de datos 1 |
+| `day_of_week` | Día hábil del último contacto | Categórica ordenada | `mon` a `fri` | Base de datos 1 |
+| `education` | Nivel educativo más alto | Categórica ordenada | De `illiterate` a `university.degree`, con `unknown` al final | Base de datos 1 |
+
+Las columnas `pdays` y `duration` de la base de datos 1 no están en los datos procesados. Los archivos `train.parquet` y `test.parquet` tienen la misma estructura, con 32.940 y 8.236 filas.
+
 ### Notas para las fases siguientes
 
 - **`pdays` no es una cantidad continua:** el 999 es un código. Conviene separarlo en un indicador de contacto previo y en los días cuando existan.

@@ -11,12 +11,12 @@ Proyecto aplicado del módulo **Metodologías Ágiles para el Desarrollo de Proy
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 · Entendimiento del negocio y carga de datos | [Marco de proyecto](docs/business_understanding/project_charter.md) · [definición de los datos](docs/data/data_definition.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook de la fase](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | Entregada |
-| 2 · Preprocesamiento y análisis exploratorio | [Resumen de datos](docs/data/data_summary.md) | Pendiente |
+| 2 · Preprocesamiento y análisis exploratorio | [Reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook de la fase](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | Entregada |
 | 3 · Modelamiento | [Modelo base](docs/modeling/baseline_models.md) · [reporte del modelo](docs/modeling/model_report.md) | Pendiente |
 | 4 · Despliegue | [Documento de despliegue](docs/deployment/deploymentdoc.md) | Pendiente |
 | 5 · Evaluación y entrega final | [Reporte de salida](docs/acceptance/exit_report.md) | Pendiente |
 
-## Cómo reproducir la carga de datos
+## Cómo reproducir el proyecto
 
 Requiere Python 3.9 o superior.
 
@@ -27,9 +27,11 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 python scripts/data_acquisition/main.py
+python scripts/preprocessing/main.py
+python scripts/eda/main.py
 ```
 
-El script descarga el conjunto desde UCI, lo deja en `data/raw/`, valida su estructura e imprime un resumen:
+Los tres pasos van en orden. El primero descarga el conjunto desde UCI, lo deja en `data/raw/`, valida su estructura e imprime un resumen:
 
 ```text
 Archivo: data/raw/bank-additional-full.csv
@@ -37,6 +39,8 @@ Filas: 41,188 · Columnas: 21
 Duplicados exactos: 12
 Clientes que aceptan el depósito: 11.27%
 ```
+
+El segundo limpia los datos, los divide en entrenamiento y prueba y los guarda en `data/processed/`. El tercero calcula las tablas del análisis exploratorio y regenera las figuras de `docs/data/figuras/`.
 
 Para usar los datos desde Python:
 
