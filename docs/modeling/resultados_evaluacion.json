@@ -1,0 +1,310 @@
+{
+  "prueba": {
+    "filas": 8236,
+    "tasa_de_aceptacion": 0.11267605633802817,
+    "metricas": {
+      "roc_auc": 0.8141070160476003,
+      "precision_media": 0.49197393450527904,
+      "captura": 0.6702586206896551,
+      "lift": 3.3512931034482754,
+      "brier": 0.0750290267152641
+    },
+    "intervalos": {
+      "roc_auc": [
+        0.7970636943352487,
+        0.8314942333795654
+      ],
+      "precision_media": [
+        0.45698414293864903,
+        0.5289149741066832
+      ],
+      "captura": [
+        0.6416233486298378,
+        0.6982165662218396
+      ]
+    },
+    "criterios": {
+      "roc_auc": {
+        "meta": 0.75,
+        "valor": 0.8141070160476003,
+        "cumple": true
+      },
+      "captura": {
+        "meta": 0.5,
+        "valor": 0.6702586206896551,
+        "cumple": true
+      },
+      "lift": {
+        "meta": 2.5,
+        "valor": 3.3512931034482754,
+        "cumple": true
+      }
+    },
+    "deciles": [
+      {
+        "decil": 1,
+        "clientes": 824,
+        "aceptaciones": 433,
+        "tasa": 52.5485,
+        "puntaje_medio": 0.5015,
+        "captura_acumulada": 46.6595,
+        "lift": 4.6637
+      },
+      {
+        "decil": 2,
+        "clientes": 824,
+        "aceptaciones": 189,
+        "tasa": 22.9369,
+        "puntaje_medio": 0.2011,
+        "captura_acumulada": 67.0259,
+        "lift": 2.0356
+      },
+      {
+        "decil": 3,
+        "clientes": 823,
+        "aceptaciones": 67,
+        "tasa": 8.1409,
+        "puntaje_medio": 0.0847,
+        "captura_acumulada": 74.2457,
+        "lift": 0.7225
+      },
+      {
+        "decil": 4,
+        "clientes": 824,
+        "aceptaciones": 44,
+        "tasa": 5.3398,
+        "puntaje_medio": 0.0674,
+        "captura_acumulada": 78.9871,
+        "lift": 0.4739
+      },
+      {
+        "decil": 5,
+        "clientes": 823,
+        "aceptaciones": 47,
+        "tasa": 5.7108,
+        "puntaje_medio": 0.06,
+        "captura_acumulada": 84.0517,
+        "lift": 0.5068
+      },
+      {
+        "decil": 6,
+        "clientes": 824,
+        "aceptaciones": 34,
+        "tasa": 4.1262,
+        "puntaje_medio": 0.0534,
+        "captura_acumulada": 87.7155,
+        "lift": 0.3662
+      },
+      {
+        "decil": 7,
+        "clientes": 824,
+        "aceptaciones": 35,
+        "tasa": 4.2476,
+        "puntaje_medio": 0.0471,
+        "captura_acumulada": 91.4871,
+        "lift": 0.377
+      },
+      {
+        "decil": 8,
+        "clientes": 823,
+        "aceptaciones": 26,
+        "tasa": 3.1592,
+        "puntaje_medio": 0.0401,
+        "captura_acumulada": 94.2888,
+        "lift": 0.2804
+      },
+      {
+        "decil": 9,
+        "clientes": 824,
+        "aceptaciones": 31,
+        "tasa": 3.7621,
+        "puntaje_medio": 0.0334,
+        "captura_acumulada": 97.6293,
+        "lift": 0.3339
+      },
+      {
+        "decil": 10,
+        "clientes": 823,
+        "aceptaciones": 22,
+        "tasa": 2.6731,
+        "puntaje_medio": 0.027,
+        "captura_acumulada": 100.0,
+        "lift": 0.2372
+      }
+    ],
+    "perfiles_no_vistos": {
+      "filas": 7610,
+      "metricas": {
+        "roc_auc": 0.8176756757958742,
+        "precision_media": 0.49749460520223515,
+        "captura": 0.6724336793540946,
+        "lift": 3.362168396770473,
+        "brier": 0.07546901015226455
+      }
+    }
+  },
+  "importancia": [
+    {
+      "variable": "nr.employed",
+      "caida_media": 0.04141,
+      "desviacion": 0.00369
+    },
+    {
+      "variable": "euribor3m",
+      "caida_media": 0.02637,
+      "desviacion": 0.00334
+    },
+    {
+      "variable": "emp.var.rate",
+      "caida_media": 0.02574,
+      "desviacion": 0.00374
+    },
+    {
+      "variable": "cons.conf.idx",
+      "caida_media": 0.01564,
+      "desviacion": 0.00271
+    },
+    {
+      "variable": "contact",
+      "caida_media": 0.01287,
+      "desviacion": 0.00232
+    },
+    {
+      "variable": "month",
+      "caida_media": 0.00467,
+      "desviacion": 0.00074
+    },
+    {
+      "variable": "cons.price.idx",
+      "caida_media": 0.00389,
+      "desviacion": 0.00204
+    },
+    {
+      "variable": "day_of_week",
+      "caida_media": 0.0023,
+      "desviacion": 0.00143
+    },
+    {
+      "variable": "dias_desde_contacto",
+      "caida_media": 0.00213,
+      "desviacion": 0.00095
+    },
+    {
+      "variable": "age",
+      "caida_media": 0.00204,
+      "desviacion": 0.00069
+    },
+    {
+      "variable": "campaign",
+      "caida_media": 0.0019,
+      "desviacion": 0.00165
+    },
+    {
+      "variable": "poutcome",
+      "caida_media": 0.00156,
+      "desviacion": 0.00025
+    },
+    {
+      "variable": "default",
+      "caida_media": 0.0014,
+      "desviacion": 0.00065
+    },
+    {
+      "variable": "education",
+      "caida_media": 0.00079,
+      "desviacion": 0.00041
+    },
+    {
+      "variable": "contacto_previo",
+      "caida_media": 0.00031,
+      "desviacion": 0.00024
+    },
+    {
+      "variable": "previous",
+      "caida_media": 0.00013,
+      "desviacion": 0.0001
+    },
+    {
+      "variable": "loan",
+      "caida_media": -6e-05,
+      "desviacion": 0.00037
+    },
+    {
+      "variable": "housing",
+      "caida_media": -0.00022,
+      "desviacion": 0.00046
+    },
+    {
+      "variable": "marital",
+      "caida_media": -0.00055,
+      "desviacion": 0.00031
+    },
+    {
+      "variable": "job",
+      "caida_media": -0.00078,
+      "desviacion": 0.00036
+    }
+  ],
+  "temporal": [
+    {
+      "combinacion": "Modelo elegido",
+      "filas_pasado": 32940,
+      "filas_futuro": 8236,
+      "tasa_pasado": 0.06375,
+      "tasa_futuro": 0.30828,
+      "roc_auc": 0.66926,
+      "precision_media": 0.48049,
+      "captura": 0.38519,
+      "lift": 1.92596,
+      "brier": 0.23466
+    },
+    {
+      "combinacion": "Mismo modelo sin indicadores económicos",
+      "filas_pasado": 32940,
+      "filas_futuro": 8236,
+      "tasa_pasado": 0.06375,
+      "tasa_futuro": 0.30828,
+      "roc_auc": 0.67824,
+      "precision_media": 0.46784,
+      "captura": 0.35959,
+      "lift": 1.79795,
+      "brier": 0.2244
+    },
+    {
+      "combinacion": "Regresión logística completa",
+      "filas_pasado": 32940,
+      "filas_futuro": 8236,
+      "tasa_pasado": 0.06375,
+      "tasa_futuro": 0.30828,
+      "roc_auc": 0.74744,
+      "precision_media": 0.52366,
+      "captura": 0.38046,
+      "lift": 1.90232,
+      "brier": 0.19121
+    },
+    {
+      "combinacion": "Regresión logística sin indicadores económicos",
+      "filas_pasado": 32940,
+      "filas_futuro": 8236,
+      "tasa_pasado": 0.06375,
+      "tasa_futuro": 0.30828,
+      "roc_auc": 0.70463,
+      "precision_media": 0.49478,
+      "captura": 0.36038,
+      "lift": 1.80189,
+      "brier": 0.22154
+    },
+    {
+      "combinacion": "Referencia sin modelo",
+      "filas_pasado": 32940,
+      "filas_futuro": 8236,
+      "tasa_pasado": 0.06375,
+      "tasa_futuro": 0.30828,
+      "roc_auc": 0.5,
+      "precision_media": 0.30828,
+      "captura": 0.0516,
+      "lift": 0.25798,
+      "brier": 0.27304
+    }
+  ]
+}

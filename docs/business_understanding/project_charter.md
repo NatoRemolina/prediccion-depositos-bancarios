@@ -78,7 +78,7 @@ Se sigue **Team Data Science Process**, con la estructura de este repositorio, y
 - **Ramas cortas por tarea,** integradas a `main` después de comprobar que el código corre desde un clon limpio.
 - **Mensajes de commit descriptivos,** en español, que indiquen la fase y el cambio.
 - **Código reutilizable en `src/depositos`** y puntos de entrada ejecutables en `scripts/`.
-- **Datos fuera de Git:** se obtienen con el script de adquisición y se verifican con una huella SHA-256. En la fase de modelamiento se incorpora DVC para versionar datos y modelos juntos.
+- **Datos fuera de Git:** se obtienen con el script de adquisición y se verifican con una huella SHA-256. Los datos procesados y el modelo se regeneran de forma determinista con los scripts del repositorio.
 - **Experimentos registrados con MLflow** desde la fase de modelamiento.
 - **Seguimiento semanal:** una revisión corta de avances, bloqueos y plan de la semana siguiente, registrada en los mensajes de commit y en los documentos de la fase.
 

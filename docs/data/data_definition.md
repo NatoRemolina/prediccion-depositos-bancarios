@@ -97,7 +97,7 @@ Clientes que aceptan el depósito: 11.27%
 
 - **Huella SHA-256 del CSV:** `74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8`.
 - **Procedimiento de carga:** `descargar_datos` escribe el CSV y el manifiesto; si el CSV ya existe no lo descarga de nuevo, salvo que se use la opción `--forzar`. `cargar_datos` lo lee y lo entrega como `DataFrame` de pandas ya validado.
-- **Versionado:** la carpeta `data/` está excluida de Git. Los datos crudos se reconstruyen con el script y se comprueban con la huella; los procesados se regeneran de forma determinista a partir de ellos. En la fase de modelamiento se incorporará DVC para versionar datos y modelos juntos.
+- **Versionado:** la carpeta `data/` está excluida de Git. Los datos crudos se reconstruyen con el script y se comprueban con la huella; los procesados se regeneran de forma determinista a partir de ellos.
 
 ## Datos procesados
 

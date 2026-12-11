@@ -15,10 +15,12 @@ dependencies = [
     "pyarrow>=15",
     "scikit-learn>=1.5",
     "matplotlib>=3.8",
+    "joblib>=1.3",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+experimentos = ["mlflow>=3.1"]
 
 [tool.setuptools.packages.find]
 where = ["src/"]

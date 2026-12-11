@@ -1,7 +1,7 @@
 # Predicción de aceptación de depósitos a término
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-2a78d6)
-![Estado](https://img.shields.io/badge/Estado-Fase%202%20de%205-eb6834)
+![Estado](https://img.shields.io/badge/Estado-Fase%203%20de%205-eb6834)
 ![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-TDSP-5b6470)
 ![Datos](https://img.shields.io/badge/Datos-CC%20BY%204.0-5b6470)
 
@@ -13,6 +13,7 @@ Proyecto aplicado del módulo **Metodologías Ágiles para el Desarrollo de Proy
 
 - [El problema](#el-problema)
 - [Estado del proyecto](#estado-del-proyecto)
+- [Resultados del modelo](#resultados-del-modelo)
 - [Hallazgos hasta ahora](#hallazgos-hasta-ahora)
 - [Inicio rápido](#inicio-rápido)
 - [Flujo de trabajo](#flujo-de-trabajo)
@@ -42,9 +43,34 @@ El alcance, los criterios de éxito completos y los riesgos están en el [marco 
 |---|---|---|
 | **1 · Entendimiento del negocio y carga de datos** | [Marco de proyecto](docs/business_understanding/project_charter.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | ✅ Entregada |
 | **2 · Preprocesamiento y análisis exploratorio** | [Reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | ✅ Entregada |
-| **3 · Modelamiento** | Modelo base, modelos mejorados y reporte | Pendiente |
+| **3 · Modelamiento y extracción de características** | [Reporte de la línea base](docs/modeling/baseline_models.md) · [reporte del modelo final](docs/modeling/model_report.md) · [extracción de características](src/depositos/preprocessing/caracteristicas.py) · [modelos](src/depositos/models/modelos.py) · [experimentos](src/depositos/training/experimentos.py) · [evaluación](src/depositos/evaluation/evaluacion.py) · [notebook](notebooks/Fase_3_Modelamiento_y_extraccion_de_caracteristicas.ipynb) | ✅ Entregada |
 | **4 · Despliegue** | Servicio web de predicción | Pendiente |
 | **5 · Evaluación y entrega final** | Evaluación frente a los criterios de éxito y reporte de salida | Pendiente |
+
+## Resultados del modelo
+
+El modelo final es una potenciación de gradiente. Evaluado una sola vez sobre 8.236 contactos que no participaron en su construcción, **cumple los tres criterios de éxito**:
+
+| Criterio | Meta | Resultado en prueba | Intervalo del 95 % |
+|---|---:|---:|---|
+| Captura al contactar el 20 % | 0,50 o más | **0,670** | 0,642 a 0,698 |
+| Lift en ese 20 % | 2,5 o más | **3,35** | 3,21 a 3,49 |
+| ROC AUC | 0,75 o más | **0,814** | 0,797 a 0,831 |
+
+Con una quinta parte de las llamadas se alcanza a dos tercios de quienes aceptarían.
+
+![Curva de ganancia en el conjunto de prueba](docs/modeling/figuras/03_ganancia.png)
+
+**Comparación con la línea base,** en validación cruzada de 5 pliegues:
+
+| Modelo | Captura al 20 % | ROC AUC |
+|---|---:|---:|
+| Referencia sin modelo | 0,189 | 0,500 |
+| Regresión logística, modelo base | 0,622 | 0,790 |
+| Bosque aleatorio | 0,635 | 0,797 |
+| **Potenciación de gradiente** | **0,645** | **0,801** |
+
+**La advertencia principal.** Entrenando con los contactos más antiguos y evaluando con los más recientes, el ROC AUC baja de 0,814 a 0,669. El modelo necesita reentrenamiento periódico y monitoreo. El detalle está en el [reporte del modelo final](docs/modeling/model_report.md).
 
 ## Hallazgos hasta ahora
 
@@ -76,12 +102,14 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-Las tres etapas se ejecutan en orden; cada una usa lo que deja la anterior:
+Las cinco etapas se ejecutan en orden; cada una usa lo que deja la anterior. El entrenamiento tarda cerca de un minuto:
 
 ```bash
 python scripts/data_acquisition/main.py   # descarga y valida los datos
 python scripts/preprocessing/main.py      # limpia y divide en entrenamiento y prueba
 python scripts/eda/main.py                # calcula las tablas y regenera las figuras
+python scripts/training/main.py           # compara modelos y guarda el modelo final
+python scripts/evaluation/main.py         # evalúa en la prueba y genera los reportes
 ```
 
 Salida esperada del preprocesamiento:
@@ -108,6 +136,14 @@ limpios = preprocesar(crudos)
 entrenamiento, prueba = dividir(limpios)
 ```
 
+**Experimentos en MLflow.** El registro es opcional:
+
+```bash
+pip install -e ".[experimentos]"
+python scripts/training/main.py --mlflow
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
 Quien prefiera no instalar nada puede abrir los [notebooks](notebooks/) en Google Colab: son autónomos y descargan los datos por sí solos.
 
 ## Flujo de trabajo
@@ -119,10 +155,10 @@ flowchart LR
     C --> D[Preprocesamiento<br>limpieza y partición]
     D --> E[data/processed]
     E --> F[Análisis exploratorio<br>tablas y figuras]
-    E --> G[Modelamiento]
+    E --> G[Modelamiento<br>comparación y modelo final]
+    G --> J[Evaluación en prueba<br>reportes y figuras]
     G --> H[Despliegue]
     H --> I[Evaluación y monitoreo]
-    style G stroke-dasharray: 5 5
     style H stroke-dasharray: 5 5
     style I stroke-dasharray: 5 5
 ```
@@ -138,20 +174,23 @@ prediccion-depositos-bancarios/
 ├── docs/                         Documentos de cada etapa de la metodología
 │   ├── business_understanding/   Marco de proyecto
 │   ├── data/                     Definición, diccionario y reporte de datos, con sus figuras
-│   ├── modeling/                 Modelo base y reporte del modelo
+│   ├── modeling/                 Reportes de la línea base y del modelo final, con sus figuras
 │   ├── deployment/               Documento de despliegue
 │   └── acceptance/               Reporte de salida
 ├── notebooks/                    Un notebook por fase, ejecutado y con salidas
 ├── scripts/                      Puntos de entrada ejecutables de cada etapa
 ├── src/depositos/                Paquete de Python con el código reutilizable
 │   ├── database/                 Carga y validación de los datos crudos
-│   ├── preprocessing/            Limpieza, partición y manejo de faltantes
-│   └── visualization/            Tablas y figuras del análisis exploratorio
+│   ├── preprocessing/            Limpieza, partición y extracción de características
+│   ├── models/                   Definición de los modelos
+│   ├── training/                 Validación cruzada, comparación y ajuste
+│   ├── evaluation/               Métricas y evaluación final
+│   └── visualization/            Tablas y figuras
 ├── tests/                        Pruebas automáticas
 └── pyproject.toml                Definición del paquete y sus dependencias
 ```
 
-La carpeta `data/` no se versiona en Git: se genera con los scripts y se comprueba con una huella SHA-256.
+Las carpetas `data/` y `models/` no se versionan en Git: se generan con los scripts. Los datos se comprueban con una huella SHA-256.
 
 ## Documentación
 
@@ -161,12 +200,14 @@ La carpeta `data/` no se versiona en Git: se genera con los scripts y se comprue
 | [Definición de los datos](docs/data/data_definition.md) | De dónde vienen los datos, cómo se cargan y cómo se transforman |
 | [Diccionario de datos](docs/data/data_dictionary.md) | Qué significa cada variable y qué valores toma |
 | [Reporte de datos](docs/data/data_summary.md) | Qué calidad tienen los datos y qué relación guardan con el objetivo |
+| [Reporte de la línea base](docs/modeling/baseline_models.md) | Cómo rinden los modelos y las técnicas de características frente a la referencia |
+| [Reporte del modelo final](docs/modeling/model_report.md) | Qué modelo se eligió, cómo rinde en la prueba y cuáles son sus límites |
 
 ## Calidad y reproducibilidad
 
 - **Datos verificables.** La carga valida columnas, tipos, número de filas y valores del objetivo, y registra la huella del archivo descargado.
 - **Preprocesamiento validado.** Una función comprueba el resultado y detiene el proceso si algo no cuadra.
-- **Pruebas automáticas.** Nueve pruebas cubren el preprocesamiento sin necesidad de descargar datos:
+- **Pruebas automáticas.** 24 pruebas cubren el preprocesamiento, la extracción de características, las métricas y los modelos, sin necesidad de descargar datos:
 
 ```bash
 pip install -e ".[dev]"
@@ -175,7 +216,8 @@ pytest
 
 - **Resultados deterministas.** La partición y el ranking de variables usan semillas fijas; las figuras se regeneran idénticas.
 - **Versiones comprobadas.** El flujo completo se ejecutó con Python 3.12 y 3.14, y con pandas 2.3 y 3.1, con resultados idénticos.
-- **Prueba protegida.** El conjunto de prueba se aparta en el preprocesamiento y ninguna decisión posterior lo utiliza.
+- **Prueba protegida.** El conjunto de prueba se aparta en el preprocesamiento. Los modelos se comparan y se ajustan con validación cruzada sobre el entrenamiento, y la prueba se usa una sola vez.
+- **Sin fugas en la extracción.** Topes, escalas, categorías y componentes se aprenden dentro de cada pliegue.
 
 ## Limitaciones
 
@@ -188,9 +230,8 @@ pytest
 
 | Fase | Plan |
 |---|---|
-| 3 · Modelamiento | Regresión logística como modelo base y modelos de ensamble. Comparación de partición aleatoria y temporal, y de modelos con y sin indicadores económicos. Experimentos registrados con MLflow y datos versionados con DVC |
-| 4 · Despliegue | Servicio web que recibe los datos de un cliente y devuelve su probabilidad de aceptación |
-| 5 · Evaluación | Medición frente a los criterios de éxito, monitoreo de cambios en los datos y reporte de salida |
+| 4 · Despliegue | Servicio web que carga `modelo_final.joblib`, recibe los datos de un cliente y devuelve su probabilidad de aceptación |
+| 5 · Evaluación | Monitoreo de cambios en los datos, plan de reentrenamiento, revisión por grupos de las variables sensibles y reporte de salida |
 
 ## Autora y fuente de los datos
 
