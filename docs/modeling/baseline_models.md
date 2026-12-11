@@ -6,6 +6,7 @@ Este documento contiene los resultados de la línea base del proyecto **Predicci
 |---|---|
 | **Datos** | `data/processed/train.parquet`: 32.940 contactos, 11,27 % de aceptación |
 | **Protocolo** | Validación cruzada estratificada de 5 pliegues sobre el entrenamiento. El conjunto de prueba no se usa en este reporte |
+| **Índice de la fase** | [README de modelamiento](README.md), con la relación entre entregables y rúbrica |
 | **Código** | [`caracteristicas.py`](../../src/depositos/preprocessing/caracteristicas.py) · [`modelos.py`](../../src/depositos/models/modelos.py) · [`experimentos.py`](../../src/depositos/training/experimentos.py) · [`metricas.py`](../../src/depositos/evaluation/metricas.py) |
 | **Ejecución** | `python scripts/training/main.py` |
 | **Resultados completos** | [`resultados_entrenamiento.json`](resultados_entrenamiento.json) |
@@ -89,7 +90,7 @@ Se evalúan cinco conjuntos con dos modelos de naturaleza distinta, uno lineal y
 | Completo | Ingeniería, codificación y escalado | Punto de partida | 65 |
 | PCA en económicos | **Extracción:** los 5 indicadores económicos se resumen en 2 componentes principales | Tres de ellos tienen correlaciones entre 0,91 y 0,97. Dos componentes conservan el 89 % de su varianza | 62 |
 | Filtro por información mutua | **Selección por filtro:** las 20 características con mayor información mutua con el objetivo | Mide cualquier dependencia, no solo la lineal, y no depende del modelo | 20 |
-| Selección embebida L1 | **Selección embebida:** las características con coeficiente distinto de cero en un modelo lineal con penalización L1 | La penalización lleva a cero los coeficientes redundantes; selecciona teniendo en cuenta las demás variables | 19 |
+| Selección embebida L1 | **Selección embebida:** las características con coeficiente distinto de cero en un modelo lineal con penalización L1 | La penalización lleva a cero los coeficientes redundantes; selecciona teniendo en cuenta las demás variables | 19 en promedio |
 | Sin económicos | **Selección por conocimiento del problema:** se excluyen los 5 indicadores económicos | Identifican el periodo más que al cliente; interesa saber cuánto depende el modelo de ellos | 60 |
 
 | Conjunto | Regresión logística: captura | Regresión logística: ROC AUC | Potenciación: captura | Potenciación: ROC AUC |
@@ -101,6 +102,25 @@ Se evalúan cinco conjuntos con dos modelos de naturaleza distinta, uno lineal y
 | Sin económicos | 0,559 ± 0,009 | 0,762 | 0,577 ± 0,010 | 0,776 |
 
 ![Técnicas de características en validación cruzada](figuras/02_tecnicas.png)
+
+**Qué características elige cada técnica de selección**
+
+Ajustadas con todo el entrenamiento, las dos técnicas de selección conservan estas columnas. El número de la selección embebida cambia de un pliegue a otro, 19 en promedio, y con todo el entrenamiento conserva 24.
+
+| Grupo | Elegidas por ambas técnicas | Solo por el filtro de información mutua | Solo por la selección embebida |
+|---|---|---|---|
+| Contexto económico | `emp.var.rate`, `cons.price.idx`, `cons.conf.idx`, `nr.employed` | `euribor3m` | — |
+| Historial de campañas | `contacto_previo`, `previous` | `dias_desde_contacto`, `poutcome_nonexistent`, `poutcome_success` | `contactos_campana`, `poutcome_failure` |
+| Último contacto | `contact_telephone`, `month_mar`, `month_may` | `contact_cellular`, `month_oct` | `month_jul`, `month_nov`, `day_of_week_mon`, `day_of_week_wed` |
+| Cliente | `edad_mayor`, `marital_married`, `default_unknown` | `age`, `default_no` | `edad_joven`, `job_blue-collar`, `job_retired`, `marital_divorced`, `marital_single`, `housing_yes` |
+| **Total** | **12** | **8** | **12** |
+
+- **Las dos técnicas coinciden en 12 características,** que reúnen las señales más firmes: el contexto económico, el contacto previo, el medio de contacto y el indicador de edad mayor creado en la ingeniería de variables.
+- **El filtro elige pares redundantes.** Conserva `contact_cellular` y `contact_telephone`, o `default_no` y `default_unknown`, que dicen casi lo mismo. Evalúa cada columna por separado y no nota la repetición.
+- **La selección embebida no conserva esos pares:** deja solo `contact_telephone` y solo `default_unknown`, y reparte el cupo entre más variables del cliente. No es perfecta: mantiene las tres categorías de estado civil. También descarta `euribor3m`, porque su información ya está en los otros indicadores económicos, con los que tiene correlaciones de hasta 0,97.
+- **Las dos variables creadas a mano resultan útiles:** `edad_mayor` es elegida por ambas técnicas, y `edad_joven` y `contactos_campana` por la embebida.
+
+La lista completa de cada conjunto está en [`resultados_entrenamiento.json`](resultados_entrenamiento.json), en el campo `caracteristicas_por_conjunto`.
 
 ## Análisis de los resultados
 

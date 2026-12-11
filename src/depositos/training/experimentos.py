@@ -20,6 +20,7 @@ from depositos.models.modelos import BUSQUEDA_POTENCIACION, MODELOS, crear_flujo
 from depositos.preprocessing.caracteristicas import (
     CONJUNTOS,
     SEMILLA,
+    crear_extractor,
     nombres_de_caracteristicas,
     separar_entradas,
 )
@@ -95,6 +96,18 @@ def ajustar_hiperparametros(entradas, objetivo, conjunto: str, iteraciones: int 
     return busqueda
 
 
+def caracteristicas_por_conjunto(entradas: pd.DataFrame, objetivo: pd.Series) -> dict:
+    """Características que deja cada conjunto al ajustarse con todo el entrenamiento.
+
+    Sirve para documentar qué columnas conserva cada técnica de selección o
+    extracción, y no solo cuántas.
+    """
+    return {
+        conjunto: nombres_de_caracteristicas(crear_extractor(conjunto).fit(entradas, objetivo))
+        for conjunto in CONJUNTOS
+    }
+
+
 def entrenar(entrenamiento: pd.DataFrame, destino: str | Path = "models", iteraciones: int = ITERACIONES_DE_BUSQUEDA) -> dict:
     """Ejecuta los experimentos, elige el modelo final, lo entrena y lo guarda.
 
@@ -156,6 +169,7 @@ def entrenar(entrenamiento: pd.DataFrame, destino: str | Path = "models", iterac
         "pliegues": PLIEGUES,
         "linea_base": linea_base.to_dict(orient="records"),
         "tecnicas_de_caracteristicas": tecnicas.to_dict(orient="records"),
+        "caracteristicas_por_conjunto": caracteristicas_por_conjunto(entradas, objetivo),
         "modelo_elegido": {
             "modelo": modelo,
             "conjunto": conjunto,

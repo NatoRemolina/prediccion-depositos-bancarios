@@ -39,11 +39,13 @@ El alcance, los criterios de éxito completos y los riesgos están en el [marco 
 
 ## Estado del proyecto
 
+El detalle de cada entrega, con sus fechas y entregables, está en la [bitácora de entregas](docs/entregas.md).
+
 | Fase | Entregables | Estado |
 |---|---|---|
 | **1 · Entendimiento del negocio y carga de datos** | [Marco de proyecto](docs/business_understanding/project_charter.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | ✅ Entregada |
 | **2 · Preprocesamiento y análisis exploratorio** | [Reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | ✅ Entregada |
-| **3 · Modelamiento y extracción de características** | [Reporte de la línea base](docs/modeling/baseline_models.md) · [reporte del modelo final](docs/modeling/model_report.md) · [extracción de características](src/depositos/preprocessing/caracteristicas.py) · [modelos](src/depositos/models/modelos.py) · [experimentos](src/depositos/training/experimentos.py) · [evaluación](src/depositos/evaluation/evaluacion.py) · [notebook](notebooks/Fase_3_Modelamiento_y_extraccion_de_caracteristicas.ipynb) | ✅ Entregada |
+| **3 · Modelamiento y extracción de características** | [Índice de la fase](docs/modeling/README.md) · [Reporte de la línea base](docs/modeling/baseline_models.md) · [reporte del modelo final](docs/modeling/model_report.md) · [extracción de características](src/depositos/preprocessing/caracteristicas.py) · [modelos](src/depositos/models/modelos.py) · [experimentos](src/depositos/training/experimentos.py) · [evaluación](src/depositos/evaluation/evaluacion.py) · [notebook](notebooks/Fase_3_Modelamiento_y_extraccion_de_caracteristicas.ipynb) | ✅ Entregada |
 | **4 · Despliegue** | Servicio web de predicción | Pendiente |
 | **5 · Evaluación y entrega final** | Evaluación frente a los criterios de éxito y reporte de salida | Pendiente |
 
@@ -172,6 +174,7 @@ Sigue la plantilla [Team Data Science Process](https://github.com/mindlab-unal/t
 ```text
 prediccion-depositos-bancarios/
 ├── docs/                         Documentos de cada etapa de la metodología
+│   ├── entregas.md               Bitácora de las entregas por fase
 │   ├── business_understanding/   Marco de proyecto
 │   ├── data/                     Definición, diccionario y reporte de datos, con sus figuras
 │   ├── modeling/                 Reportes de la línea base y del modelo final, con sus figuras
@@ -200,6 +203,8 @@ Las carpetas `data/` y `models/` no se versionan en Git: se generan con los scri
 | [Definición de los datos](docs/data/data_definition.md) | De dónde vienen los datos, cómo se cargan y cómo se transforman |
 | [Diccionario de datos](docs/data/data_dictionary.md) | Qué significa cada variable y qué valores toma |
 | [Reporte de datos](docs/data/data_summary.md) | Qué calidad tienen los datos y qué relación guardan con el objetivo |
+| [Bitácora de entregas](docs/entregas.md) | Qué se entregó en cada fase, cuándo y dónde está |
+| [Índice de la Fase 3](docs/modeling/README.md) | Cómo se relacionan los entregables de modelamiento con la rúbrica |
 | [Reporte de la línea base](docs/modeling/baseline_models.md) | Cómo rinden los modelos y las técnicas de características frente a la referencia |
 | [Reporte del modelo final](docs/modeling/model_report.md) | Qué modelo se eligió, cómo rinde en la prueba y cuáles son sus límites |
 

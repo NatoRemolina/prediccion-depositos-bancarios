@@ -73,10 +73,12 @@ class IngenieriaDeCaracteristicas(BaseEstimator, TransformerMixin):
     """
 
     def fit(self, X: pd.DataFrame, y=None):
+        """Aprende el tope del número de contactos con los datos de ajuste."""
         self.tope_campana_ = float(X["campaign"].quantile(PERCENTIL_TOPE))
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Devuelve una copia con las variables nuevas y sin ``campaign``."""
         salida = X.copy()
         salida["contactos_campana"] = salida["campaign"].clip(upper=self.tope_campana_)
         salida["edad_joven"] = (salida["age"] <= EDAD_JOVEN).astype("int8")
@@ -85,6 +87,11 @@ class IngenieriaDeCaracteristicas(BaseEstimator, TransformerMixin):
 
 
 def _codificador() -> OneHotEncoder:
+    """Codificador *one-hot* que agrupa las categorías poco frecuentes.
+
+    Las categorías con menos de ``FRECUENCIA_MINIMA`` casos se reúnen en una
+    sola columna, y una categoría nunca vista al predecir se trata igual.
+    """
     return OneHotEncoder(
         handle_unknown="infrequent_if_exist",
         min_frequency=FRECUENCIA_MINIMA,
@@ -126,11 +133,13 @@ def _transformador_de_columnas(economicas: str) -> ColumnTransformer:
 
 
 def _selector_por_filtro() -> SelectKBest:
+    """Selección por filtro: conserva las características con mayor información mutua."""
     puntaje = partial(mutual_info_classif, random_state=SEMILLA)
     return SelectKBest(puntaje, k=CARACTERISTICAS_FILTRO)
 
 
 def _selector_embebido() -> SelectFromModel:
+    """Selección embebida: conserva lo que un modelo lineal con penalización L1 no anula."""
     modelo = LinearSVC(
         penalty="l1", dual=False, C=FUERZA_L1, class_weight="balanced", random_state=SEMILLA, max_iter=5000
     )
