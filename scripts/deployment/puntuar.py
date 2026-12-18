@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from depositos.deployment import cargar_paquete, construir_tabla, priorizar, puntuar
+from depositos.deployment import cargar_paquete, construir_tabla, priorizar, puntuar_tabla, validar_lote
 from depositos.deployment.monitoreo import comparar
 from depositos.deployment.paquete import CARPETA_PREDETERMINADA, FRACCION_LLAMADA
 
@@ -49,7 +49,13 @@ def main() -> None:
     clientes = leer(entrada)
     paquete = cargar_paquete(args.paquete)
 
-    resultado = priorizar(puntuar(paquete, clientes.to_dict(orient="records")), args.capacidad)
+    # La tabla se arma una sola vez y se reutiliza para puntuar y para vigilar.
+    try:
+        tabla = construir_tabla(clientes.to_dict(orient="records"), paquete.columnas)
+        validar_lote(tabla, paquete)
+    except ValueError as error:
+        raise SystemExit(f"{error}\nRevise el archivo {entrada} y vuelva a ejecutar.")
+    resultado = priorizar(puntuar_tabla(paquete, tabla), args.capacidad)
     if args.identificador:
         if args.identificador not in clientes.columns:
             raise SystemExit(f"La columna {args.identificador} no está en {entrada}")
@@ -59,11 +65,7 @@ def main() -> None:
     salida.parent.mkdir(parents=True, exist_ok=True)
     resultado.sort_values("posicion").to_csv(salida, index=False)
 
-    reporte = comparar(
-        paquete.referencia,
-        construir_tabla(clientes.to_dict(orient="records"), paquete.columnas),
-        resultado["probabilidad"].to_numpy(),
-    )
+    reporte = comparar(paquete.referencia, tabla, resultado["probabilidad"].to_numpy())
     reporte["version_del_modelo"] = paquete.version
     archivo_monitoreo = Path(args.monitoreo) if args.monitoreo else salida.with_name(salida.stem + "_monitoreo.json")
     archivo_monitoreo.write_text(json.dumps(reporte, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

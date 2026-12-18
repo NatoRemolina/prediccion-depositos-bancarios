@@ -12,6 +12,25 @@ import numpy as np
 import pandas as pd
 
 AZUL, NARANJA, GRIS = "#2a78d6", "#eb6834", "#5b6470"
+NAVY = "#123a5a"
+
+
+def coma(texto: str) -> str:
+    """Pasa un número ya formateado a la notación española.
+
+    Intercambia los separadores, de modo que ``36,537`` queda ``36.537`` y
+    ``0.645`` queda ``0,645``. Las figuras y la prosa del repositorio escriben
+    así los números, y mezclarlos dentro de una misma imagen se nota.
+    """
+    return texto.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def formato_miles(ax, eje: str = "y") -> None:
+    """Pone el punto de los miles en las marcas de un eje."""
+    from matplotlib.ticker import FuncFormatter
+
+    formateador = FuncFormatter(lambda valor, _: coma(f"{valor:,.0f}"))
+    (ax.yaxis if eje == "y" else ax.xaxis).set_major_formatter(formateador)
 
 NOMBRES_MODELO = {
     "referencia": "Referencia sin modelo",
@@ -45,8 +64,8 @@ def figura_linea_base(linea_base: pd.DataFrame):
     ]:
         valores = tabla[f"{metrica}_media"]
         barras = ax.barh(etiquetas, valores, xerr=tabla[f"{metrica}_desviacion"], color=colores, capsize=3)
-        ax.bar_label(barras, labels=[f"{v:.3f}" for v in valores], padding=6, fontsize=9)
-        ax.axvline(meta, color=NARANJA, linestyle="--", linewidth=1.2, label=f"Meta: {meta:.2f}".replace(".", ","))
+        ax.bar_label(barras, labels=[coma(f"{v:.3f}") for v in valores], padding=6, fontsize=9)
+        ax.axvline(meta, color=NARANJA, linestyle="--", linewidth=1.2, label=coma(f"Meta: {meta:.2f}"))
         ax.set_xlim(0, 1)
         ax.set_title(titulo)
         ax.legend(frameon=False, loc="lower right", fontsize=8.5)
@@ -76,7 +95,7 @@ def figura_tecnicas(tecnicas: pd.DataFrame):
             capsize=3,
             label=NOMBRES_MODELO[modelo],
         )
-        ax.bar_label(barras, labels=[f"{v:.3f}" for v in filas["captura_media"]], padding=4, fontsize=8)
+        ax.bar_label(barras, labels=[coma(f"{v:.3f}") for v in filas["captura_media"]], padding=4, fontsize=8)
     ax.set_xticks(posiciones, [NOMBRES_CONJUNTO[c] for c in conjuntos])
     ax.set_ylim(0.4, 0.72)
     ax.set_ylabel("Captura al contactar el 20 %")
@@ -151,7 +170,7 @@ def figura_temporal(aleatoria: dict, temporal: pd.DataFrame):
     tabla = temporal[temporal["combinacion"] != "Referencia sin modelo"]
     fig, ax = plt.subplots(figsize=(10, 3.8))
     barras = ax.barh(tabla["combinacion"], tabla["roc_auc"], color=AZUL)
-    ax.bar_label(barras, labels=[f"{v:.3f}" for v in tabla["roc_auc"]], padding=4, fontsize=9)
+    ax.bar_label(barras, labels=[coma(f"{v:.3f}") for v in tabla["roc_auc"]], padding=4, fontsize=9)
     ax.axvline(
         aleatoria["roc_auc"],
         color=NARANJA,
@@ -160,7 +179,7 @@ def figura_temporal(aleatoria: dict, temporal: pd.DataFrame):
         label="Modelo elegido con partición aleatoria",
     )
     ax.axvline(0.5, color=GRIS, linewidth=0.8, label="Azar")
-    ax.legend(frameon=False, loc="lower right", fontsize=8.5)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, fontsize=8.5)
     ax.set_xlim(0.4, 0.9)
     ax.invert_yaxis()
     ax.set_xlabel("ROC AUC sobre el 20 % más reciente de los datos")

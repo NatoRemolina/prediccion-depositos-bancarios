@@ -13,23 +13,24 @@ El dimensionamiento, los costos y el plan de mantenimiento, en detalle, están e
 | Recurso | Requisito | De dónde sale |
 |---|---|---|
 | Python | 3.12 en la imagen | Versión fijada en el Dockerfile |
-| Bibliotecas | scikit-learn, pandas, numpy, joblib, FastAPI, uvicorn y pydantic | `pyproject.toml`, extra `api` |
-| Procesador | 1 vCPU por réplica | Medición: 5.000 clientes en 67 milisegundos |
-| Memoria | 1 GB por réplica | Medición: 278 MB en uso |
-| Disco | 1,1 GB de imagen más 183 KB de modelo | Imagen construida y medida |
+| Bibliotecas | scikit-learn, pandas, numpy, joblib, FastAPI, uvicorn y pydantic | `pyproject.toml`, extra `api`, con las versiones exactas en `requisitos.txt` del paquete |
+| Procesador | 1 vCPU por réplica, con un proceso | Medición: 5.000 clientes en 59 milisegundos |
+| Memoria | 1 GB por réplica | Medición: 224 MB con el modelo cargado |
+| Disco | 797 MB de imagen, con el modelo de 183 KB dentro | Imagen construida y medida |
 | Acelerador gráfico | No se necesita | El modelo es de árboles, no una red neuronal |
 
 - **Requisitos de seguridad:**
 
 | Requisito | Cómo se cumple |
 |---|---|
-| Autenticación | Clave en la cabecera `X-API-Key`, comparada sin filtrar tiempos. La ruta de salud queda abierta, para el orquestador |
+| Autenticación | Clave en la cabecera `X-API-Key`, comparada en bytes y sin filtrar tiempos, en las predicciones y en la ficha del modelo. Solo la ruta de salud queda abierta, porque la sonda del contenedor no lleva clave |
 | Cifrado en tránsito | TLS terminado en la puerta de enlace. El contenedor escucha solo dentro de la red interna |
-| Integridad del modelo | Al cargar se recalcula la huella SHA-256 del archivo y se compara con la registrada al empaquetar. Si no coincide, el servicio no entra en servicio |
-| Mínimo privilegio | El contenedor corre con un usuario sin privilegios y monta el modelo como volumen de solo lectura |
+| Integridad del modelo | Al cargar se recalcula la huella SHA-256 y se compara con la esperada. Si no coincide, el servicio no entra en servicio. La huella esperada puede fijarse fuera del paquete, en `DEPOSITOS_HUELLA`, que es lo que la convierte en defensa y no solo en detección de archivos a medio copiar |
+| Mínimo privilegio | El contenedor corre con un usuario sin privilegios, que no es dueño de la carpeta del modelo, y el despliegue la monta como volumen de solo lectura |
 | Datos personales | El servicio no recibe nombres ni documentos, solo atributos del cliente. El identificador se queda en los sistemas del banco |
 | Registro sin datos sensibles | El registro guarda el tamaño del lote, el tiempo empleado y la versión del modelo, nunca los datos del cliente |
-| Validación de entrada | Cada campo se valida contra los valores del diccionario de datos; lo que no cuadra se rechaza con un error 422 |
+| Validación de entrada | Cada campo se valida contra los valores del diccionario de datos. El servicio rechaza con un error 422 y la puntuación por lotes se detiene diciendo qué filas y qué columnas están mal |
+| Tamaño de la petición | Hasta 5.000 clientes y 8 MB de cuerpo. Lo que exceda se rechaza antes de leerlo, y el rechazo no devuelve los datos enviados |
 
 - **Diagrama de arquitectura:**
 
@@ -63,7 +64,7 @@ flowchart LR
     vigila -->|reentrenar| entrena
 ```
 
-El modelo vive en el paquete de despliegue, no dentro de la imagen: una versión nueva se publica cambiando la carpeta que monta el contenedor, y se vuelve atrás apuntando a la anterior.
+El modelo viaja dentro de la imagen para que el contenedor arranque por sí solo, y el despliegue monta encima la carpeta del paquete vigente, que es la que manda. Así una versión nueva se publica cambiando el volumen, sin reconstruir nada, y se vuelve atrás apuntando a la anterior.
 
 ## Código de despliegue
 
@@ -80,9 +81,11 @@ El modelo vive en el paquete de despliegue, no dentro de la imagen: una versión
 | [`scripts/deployment/empaquetar.py`](../../scripts/deployment/empaquetar.py) | Prepara el paquete a partir del modelo entrenado |
 | [`scripts/deployment/main.py`](../../scripts/deployment/main.py) | Levanta el servicio web |
 | [`scripts/deployment/puntuar.py`](../../scripts/deployment/puntuar.py) | Puntúa la lista mensual y escribe el reporte de monitoreo |
+| [`scripts/deployment/medir.py`](../../scripts/deployment/medir.py) | Mide la latencia y la memoria del servicio, y vigila un lote reciente; deja [`resultados_rendimiento.json`](resultados_rendimiento.json) y las dos figuras |
+| [`src/depositos/visualization/despliegue.py`](../../src/depositos/visualization/despliegue.py) | Figuras del rendimiento y del monitoreo |
 | [`Dockerfile`](../../Dockerfile) y [`docker-compose.yml`](../../docker-compose.yml) | Imagen del servicio y despliegue local |
-| [`tests/test_despliegue.py`](../../tests/test_despliegue.py) | 21 pruebas automáticas del despliegue |
-| `models/despliegue/` | El paquete: `modelo.joblib`, `metadatos.json` y `referencia.json`. No se versiona, se genera |
+| [`tests/test_despliegue.py`](../../tests/test_despliegue.py) | 39 pruebas automáticas del despliegue |
+| `models/despliegue/` | El paquete: `modelo.joblib`, `metadatos.json`, `referencia.json` y `requisitos.txt`. No se versiona, se genera |
 
 - **Variables de entorno:**
 
@@ -92,6 +95,8 @@ El modelo vive en el paquete de despliegue, no dentro de la imagen: una versión
 | `DEPOSITOS_API_CLAVE` | sin valor | Clave que deben traer las peticiones. Sin ella el servicio queda abierto, lo que solo sirve en desarrollo |
 | `DEPOSITOS_VERIFICAR_HUELLA` | `1` | Comprobación de integridad del modelo. Solo se apaga en pruebas |
 | `PORT` | `8000` | Puerto donde escucha el servicio |
+| `DEPOSITOS_HOST` | `127.0.0.1` | Dirección donde escucha. El contenedor usa `0.0.0.0`; en el equipo propio conviene dejarlo como está |
+| `DEPOSITOS_HUELLA` | sin valor | Huella SHA-256 esperada del modelo, fijada desde fuera del paquete |
 
 Ninguna clave se guarda en el repositorio: se inyectan en el momento del despliegue.
 
@@ -102,23 +107,29 @@ Ninguna clave se guarda en el repositorio: se inyectan en el momento del desplie
 El despliegue parte de un modelo ya entrenado. Desde la raíz del repositorio:
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[api,dev]"
 python scripts/data_acquisition/main.py
 python scripts/preprocessing/main.py
 python scripts/training/main.py
+python scripts/evaluation/main.py
 python scripts/deployment/empaquetar.py
 ```
+
+La evaluación no es opcional en esta secuencia: de ahí sale el desempeño que el paquete lleva consigo. Si se omite, el empaquetado toma el que ya está versionado en el repositorio.
 
 El último comando escribe `models/despliegue/` y muestra la versión, la huella y el umbral:
 
 ```text
 Paquete escrito en models/despliegue
-  Versión: 0.1.0 · creado 2026-12-18T03:51:43+00:00
+  Versión: 0.1.0 · creado 2026-12-18T04:40:21+00:00
   Modelo: HistGradientBoostingClassifier · 183 KB
   Huella: 878bc4bf6390
   Umbral de llamada: 0.1102 para el 20% de la lista
   Desempeño en prueba: captura 0.670 · ROC AUC 0.814
 ```
+
+La huella es la misma en cualquier equipo que parta de los mismos datos, porque todo el flujo usa semillas fijas.
 
 Con el paquete listo, la imagen se construye y se levanta así:
 
@@ -139,9 +150,9 @@ docker compose up -d
 
 **2. Versión del modelo.** El contenedor monta `models/despliegue` como `/app/paquete`. Para publicar una versión nueva se monta la carpeta de esa versión y se reinicia el servicio; para volver atrás se apunta a la anterior. El cambio no toca la imagen.
 
-**3. Réplicas y recursos.** Cada réplica pide 1 vCPU y 1 GB. El servicio no guarda estado, de modo que se agregan réplicas detrás del balanceador sin coordinación alguna.
+**3. Réplicas y recursos.** Cada réplica pide 1 vCPU y 1 GB, y corre un solo proceso, que es lo que cabe en ese vCPU. El servicio no guarda estado, de modo que se crece agregando réplicas detrás del balanceador, no procesos dentro de una. El archivo de composición levanta una réplica, igual a las que correrían en producción.
 
-**4. Comprobación de salud.** El orquestador consulta `GET /salud` cada 30 segundos. Mientras el modelo no cargue, el servicio responde `sin modelo` y no recibe tráfico.
+**4. Comprobación de salud.** El orquestador consulta `GET /salud` cada 30 segundos. Mientras el modelo no cargue, el servicio responde 503 con el estado `sin modelo`, de modo que la sonda lo retira del balanceador en lugar de seguir mandándole tráfico.
 
 ### Instrucciones de uso
 
@@ -159,16 +170,18 @@ La respuesta trae la probabilidad, el decil y la decisión de cada cliente, con 
 ```json
 {
   "version_del_modelo": "0.1.0",
-  "umbral": 0.1102,
+  "umbral": 0.1101992129494615,
   "clientes": 2,
-  "seleccionados": 1,
-  "milisegundos": 12.4,
+  "sobre_el_umbral": 1,
+  "milisegundos_de_calculo": 12.4,
   "predicciones": [
-    {"indice": 0, "probabilidad": 0.284125, "decil": 2, "llamar": true},
-    {"indice": 1, "probabilidad": 0.039412, "decil": 8, "llamar": false}
+    {"indice": 0, "probabilidad": 0.874254, "decil": 1, "supera_umbral": true},
+    {"indice": 1, "probabilidad": 0.013389, "decil": 10, "supera_umbral": false}
   ]
 }
 ```
+
+Los dos clientes del ejemplo están escogidos a propósito en los extremos: el primero es un jubilado al que una campaña anterior ya le funcionó, y el segundo cae en el último decil. El campo `supera_umbral` compara con la población de entrenamiento; a quién llamar en una campaña concreta lo decide la capacidad del mes, como explica el apartado siguiente.
 
 **Por lotes, la lista mensual de campaña.** Es el uso principal: el banco entrega la lista del mes y recibe a quién llamar primero.
 
@@ -181,13 +194,22 @@ python scripts/deployment/puntuar.py \
 
 La salida trae una fila por cliente, ordenada de mejor a peor, con la posición, la probabilidad, el decil, si entra en la capacidad del mes y si supera el umbral del modelo. Al lado se escribe el reporte de monitoreo del lote.
 
+```text
+Clientes puntuados: 20 · lista guardada en lista_priorizada.csv
+Para llamar: 4 (20.0%), los mejores del lote
+Sobre el umbral del modelo, 0.1102: 3 (15.0% del lote frente al 20% del entrenamiento)
+Monitoreo: estado alerta · reporte en lista_priorizada_monitoreo.json
+```
+
+El estado `alerta` de ese ejemplo es el esperado y no un fallo: veinte contactos de un mismo periodo tienen los indicadores económicos congelados en un valor, de modo que se ven muy distintos de un entrenamiento que abarca dos años y medio. La lectura de ese reporte está en [infraestructura.md](infraestructura.md).
+
 **Las cuatro rutas del servicio:**
 
 | Ruta | Qué devuelve |
 |---|---|
 | `GET /salud` | Si hay modelo cargado y cuál. Sin clave, para el orquestador |
-| `GET /modelo` | Versión, huella, umbral, desempeño medido y versiones de las bibliotecas |
-| `POST /predicciones` | Probabilidad, decil y decisión de hasta 5.000 clientes por petición |
+| `GET /modelo` | Versión, huella, umbral, desempeño medido y versiones de las bibliotecas. Pide clave |
+| `POST /predicciones` | Probabilidad, decil y comparación con el umbral, de hasta 5.000 clientes por petición. Pide clave |
 | `GET /docs` | Documentación interactiva, generada a partir del contrato de datos |
 
 ### Instrucciones de mantenimiento

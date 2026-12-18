@@ -19,9 +19,11 @@ Cada etiqueta marca el estado del repositorio al cierre de esa fase.
 | Entregable pedido | Dónde está |
 |---|---|
 | Marco de proyecto | [`docs/business_understanding/project_charter.md`](business_understanding/project_charter.md) |
+| Definición de los datos | [`docs/data/data_definition.md`](data/data_definition.md), ampliada en la Fase 2 con los datos procesados |
 | Código de la carga de datos | [`src/depositos/database/carga.py`](../src/depositos/database/carga.py) · [`scripts/data_acquisition/main.py`](../scripts/data_acquisition/main.py) |
 | Diccionario de datos | [`docs/data/data_dictionary.md`](data/data_dictionary.md) |
 | Modo de trabajo | Sección «Modo de trabajo» del marco de proyecto |
+| Índice de la fase, con la rúbrica | [`docs/business_understanding/README.md`](business_understanding/README.md) |
 | Notebook de la fase | [`Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb`](../notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) |
 
 **Resultado:** 41.188 contactos descargados sin credenciales, validados y con huella SHA-256.
@@ -32,8 +34,9 @@ Cada etiqueta marca el estado del repositorio al cierre de esa fase.
 |---|---|
 | Código del preprocesamiento | [`src/depositos/preprocessing/limpieza.py`](../src/depositos/preprocessing/limpieza.py) · [`scripts/preprocessing/main.py`](../scripts/preprocessing/main.py) |
 | Código del análisis exploratorio | [`src/depositos/visualization/eda.py`](../src/depositos/visualization/eda.py) · [`scripts/eda/main.py`](../scripts/eda/main.py) |
-| Definición de los datos | [`docs/data/data_definition.md`](data/data_definition.md) |
+| Definición de los datos, ampliada | [`docs/data/data_definition.md`](data/data_definition.md) |
 | Reporte del resumen de los datos | [`docs/data/data_summary.md`](data/data_summary.md), con siete figuras |
+| Índice de la fase, con la rúbrica | [`docs/data/README.md`](data/README.md) |
 | Notebook de la fase | [`Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb`](../notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) |
 
 **Resultado:** 41.176 contactos limpios, partición fija de entrenamiento y prueba, y el hallazgo de que la tasa de aceptación pasa de 3 % a 31 % a lo largo del periodo.
@@ -61,7 +64,7 @@ Cada etiqueta marca el estado del repositorio al cierre de esa fase.
 | Índice de la fase, con la rúbrica | [`docs/deployment/README.md`](deployment/README.md) |
 | Notebook de la fase | [`Fase_4_Despliegue.ipynb`](../notebooks/Fase_4_Despliegue.ipynb) |
 
-**Resultado:** el modelo queda servido de dos formas, en línea y por lotes, sobre la misma imagen; 5.000 clientes se puntúan en 67 milisegundos con 278 MB de memoria, y cada lote se compara con la población de entrenamiento.
+**Resultado:** el modelo queda servido de dos formas, en línea y por lotes, sobre la misma imagen; 5.000 clientes se puntúan en 59 milisegundos con 224 MB de memoria, y cada lote se compara con la población de entrenamiento.
 
 ## Cómo comprobar una entrega
 

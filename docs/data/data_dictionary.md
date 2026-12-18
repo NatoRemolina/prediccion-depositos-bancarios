@@ -95,13 +95,10 @@ Las columnas `pdays` y `duration` de la base de datos 1 no están en los datos p
 
 ### Notas para las fases siguientes
 
-- **`pdays` no es una cantidad continua:** el 999 es un código. Conviene separarlo en un indicador de contacto previo y en los días cuando existan.
-- **`default` casi no tiene casos positivos:** con 3 valores `yes`, aporta sobre todo por su categoría `unknown`.
-- **Los indicadores económicos están muy correlacionados entre sí** y cambian poco: describen el periodo más que al cliente.
-- **Los datos están ordenados por fecha:** una partición aleatoria mezcla periodos; se evaluará también una partición temporal.
+Las cuatro quedaron resueltas. Al final de cada una se indica dónde.
 
-- **Variable**: nombre de la variable.
-- **Descripción**: breve descripción de la variable.
-- **Tipo de dato**: tipo de dato que contiene la variable.
-- **Rango/Valores posibles**: rango o valores que puede tomar la variable.
-- **Fuente de datos**: fuente de los datos de la variable.
+- **`pdays` no es una cantidad continua:** el 999 es un código. Conviene separarlo en un indicador de contacto previo y en los días cuando existan. Resuelto en el preprocesamiento de la Fase 2, en [`limpieza.py`](../../src/depositos/preprocessing/limpieza.py).
+- **`default` casi no tiene casos positivos:** con 3 valores `yes`, aporta sobre todo por su categoría `unknown`. La codificación de la Fase 3 agrupa las categorías con menos de 50 casos.
+- **Los indicadores económicos están muy correlacionados entre sí** y cambian poco: describen el periodo más que al cliente. La Fase 3 lo trató de tres maneras, con componentes principales, con selección y excluyéndolos, en el [reporte de la línea base](../modeling/baseline_models.md).
+- **Los datos están ordenados por fecha:** una partición aleatoria mezcla periodos. La partición temporal se evaluó en la Fase 3, en el [reporte del modelo final](../modeling/model_report.md), y motivó el monitoreo de la Fase 4.
+

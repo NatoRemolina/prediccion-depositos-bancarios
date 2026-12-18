@@ -18,6 +18,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from depositos.preprocessing.limpieza import CODIGO_SIN_CONTACTO
 
 MAXIMO_POR_PETICION = 5000
+# Tope del cuerpo de la petición, en bytes. Una lista de 5.000 clientes ocupa
+# cerca de 1,7 MB; el resto es una petición mal formada o un abuso.
+MAXIMO_DE_BYTES = 8 * 1024 * 1024
 
 Profesion = Literal[
     "admin.", "blue-collar", "entrepreneur", "housemaid", "management", "retired",
@@ -78,7 +81,10 @@ class PeticionDePrediccion(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    clientes: list[Cliente] = Field(min_length=1, max_length=MAXIMO_POR_PETICION)
+    # El tope de clientes se comprueba en el servicio y no aquí: el error de
+    # longitud de pydantic devuelve al cliente la lista entera que envió, y con
+    # miles de registros eso convierte un rechazo en una respuesta enorme.
+    clientes: list[Cliente] = Field(min_length=1)
 
 
 class Prediccion(BaseModel):
@@ -87,7 +93,13 @@ class Prediccion(BaseModel):
     indice: int = Field(description="Posición del cliente en la lista enviada")
     probabilidad: float = Field(description="Probabilidad estimada de que acepte el depósito")
     decil: int = Field(ge=1, le=10, description="Grupo de puntaje; el 1 reúne al 10 % mejor puntuado")
-    llamar: bool = Field(description="Si la probabilidad alcanza el umbral de la campaña")
+    supera_umbral: bool = Field(
+        description=(
+            "Si la probabilidad pasa el umbral del modelo, que deja al 20 % mejor de la "
+            "población de entrenamiento. La decisión de a quién llamar en una campaña "
+            "concreta se toma por capacidad del lote, no con este indicador"
+        )
+    )
 
 
 class RespuestaDePrediccion(BaseModel):
@@ -96,8 +108,8 @@ class RespuestaDePrediccion(BaseModel):
     version_del_modelo: str
     umbral: float
     clientes: int
-    seleccionados: int
-    milisegundos: float
+    sobre_el_umbral: int
+    milisegundos_de_calculo: float
     predicciones: list[Prediccion]
 
 

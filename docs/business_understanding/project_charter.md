@@ -1,4 +1,4 @@
-# Project Charter - Entendimiento del Negocio
+# Marco de proyecto · Entendimiento del negocio
 
 ## Nombre del Proyecto
 
@@ -22,16 +22,17 @@ Construir y desplegar un modelo de clasificación que estime, **antes de hacer l
 
 Estimar la probabilidad de que la variable `y` valga `yes` usando solo información disponible antes del contacto: datos del cliente, historial de campañas anteriores e indicadores económicos del momento.
 
-## Alcance del Proyecto
+## Alcance del proyecto
 
-### Incluye:
+### Incluye
 
 - **Datos disponibles:** conjunto público *Bank Marketing* del repositorio de UCI, versión `bank-additional-full`. Son 41.188 contactos telefónicos de un banco portugués, hechos entre mayo de 2008 y noviembre de 2010, con 20 variables de entrada y la variable objetivo. El detalle está en el [diccionario de datos](../data/data_dictionary.md) y en la [definición de los datos](../data/data_definition.md).
 - **Resultados esperados:**
   - Código reproducible de carga, preprocesamiento, entrenamiento y evaluación.
   - Análisis exploratorio y reporte de calidad de los datos.
   - Un modelo base y al menos un modelo mejorado, con sus experimentos registrados.
-  - Un servicio web que reciba los datos de un cliente y devuelva su probabilidad de aceptación.
+  - Un servicio web que reciba los datos de un cliente y devuelva su probabilidad de aceptación, y un comando que puntúe la lista mensual de campaña.
+  - Vigilancia de los datos que llegan en producción y un plan de reentrenamiento.
   - Documentación de cada fase y reporte final.
 - **Criterios de éxito:**
 
@@ -43,7 +44,9 @@ Estimar la probabilidad de que la variable `y` valga `yes` usando solo informaci
 | Reproducibilidad | Una persona ajena al proyecto obtiene los mismos datos y métricas siguiendo el README | Ejecución desde un clon limpio del repositorio |
 | Despliegue | El servicio responde una predicción válida para un cliente de ejemplo | Prueba del punto de entrada del servicio |
 
-### Excluye:
+Los tres primeros son cuantitativos y se cierran en el [reporte del modelo final](../modeling/model_report.md). La reproducibilidad y el despliegue se cierran en la Fase 4: el flujo completo se regenera desde un clon limpio y el servicio responde, como documenta [`docs/deployment/`](../deployment/README.md).
+
+### Excluye
 
 - **La variable `duration` como entrada del modelo.** La duración de la llamada solo se conoce al terminarla, cuando el resultado ya está decidido. Se conserva para análisis descriptivo, no para predecir.
 - **Datos reales de una entidad colombiana.** El conjunto es público y de otro país; las conclusiones no se trasladan sin validación local.
@@ -84,15 +87,15 @@ Se sigue **Team Data Science Process**, con la estructura de este repositorio, y
 
 ## Cronograma
 
-| Etapa | Duración Estimada | Fechas |
-|------|---------|-------|
-| Entendimiento del negocio y carga de datos | 1 semana | del 20 al 26 de noviembre de 2026 |
-| Preprocesamiento, análisis exploratorio | 1 semana | del 27 de noviembre al 3 de diciembre de 2026 |
-| Modelamiento y extracción de características | 1 semana | del 4 al 10 de diciembre de 2026 |
-| Despliegue | 3 días | del 11 al 13 de diciembre de 2026 |
-| Evaluación y entrega final | 3 días | del 14 al 16 de diciembre de 2026 |
+| Etapa | Duración | Fecha de entrega |
+|---|---|---|
+| Entendimiento del negocio y carga de datos | 1 semana | 26 de noviembre de 2026 |
+| Preprocesamiento y análisis exploratorio | 1 semana | 3 de diciembre de 2026 |
+| Modelamiento y extracción de características | 1 semana | 10 de diciembre de 2026 |
+| Despliegue | 1 semana | 17 de diciembre de 2026 |
+| Evaluación y entrega final | 1 semana | por publicar |
 
-Las fechas de la primera etapa corresponden a la entrega oficial. Las siguientes son estimadas y se ajustarán a las fechas que publique el curso.
+Las cuatro primeras son las fechas en que se entregó cada fase. El estado de cada entrega, con sus archivos, está en la [bitácora de entregas](../entregas.md).
 
 ## Equipo del Proyecto
 
@@ -107,12 +110,12 @@ El proyecto no tiene presupuesto monetario asignado. Se desarrolla con herramien
 | Recurso | Costo |
 |---|---|
 | Datos públicos de UCI, licencia CC BY 4.0 | Sin costo |
-| Python, pandas, scikit-learn, DVC y MLflow | Sin costo |
+| Python, pandas, scikit-learn y MLflow | Sin costo |
 | GitHub para el repositorio | Sin costo |
 | Cómputo en equipos personales y Google Colab | Sin costo |
 | Despliegue en un servicio con capa gratuita | Sin costo |
 
-El esfuerzo estimado es de 8 a 10 horas semanales durante cuatro semanas.
+El esfuerzo estimado es de 8 a 10 horas semanales durante cinco semanas, una por fase.
 
 ## Stakeholders
 

@@ -1,0 +1,71 @@
+{
+  "version_del_modelo": "0.1.0",
+  "maquina": {
+    "sistema": "Darwin",
+    "python": "3.14.4",
+    "procesos": 1
+  },
+  "latencia": [
+    {
+      "clientes": 1,
+      "mediana_ms": 15.3,
+      "percentil_95_ms": 20.3,
+      "ms_por_cliente": 15.323
+    },
+    {
+      "clientes": 10,
+      "mediana_ms": 13.6,
+      "percentil_95_ms": 16.3,
+      "ms_por_cliente": 1.357
+    },
+    {
+      "clientes": 100,
+      "mediana_ms": 13.7,
+      "percentil_95_ms": 15.3,
+      "ms_por_cliente": 0.137
+    },
+    {
+      "clientes": 1000,
+      "mediana_ms": 21.4,
+      "percentil_95_ms": 26.7,
+      "ms_por_cliente": 0.021
+    },
+    {
+      "clientes": 5000,
+      "mediana_ms": 58.9,
+      "percentil_95_ms": 85.9,
+      "ms_por_cliente": 0.012
+    }
+  ],
+  "repeticiones": 30,
+  "memoria_mb": 224,
+  "modelo_kb": 183.0,
+  "lote_reciente": {
+    "contactos": 8000,
+    "sobre_el_umbral": 0.758,
+    "estado_del_monitoreo": "alerta",
+    "psi_del_puntaje": 2.2431,
+    "psi_por_variable": {
+      "euribor3m": 6.6738,
+      "nr.employed": 6.2049,
+      "emp.var.rate": 5.3583,
+      "cons.conf.idx": 4.2817,
+      "cons.price.idx": 2.4713,
+      "month": 0.438,
+      "poutcome": 0.4214,
+      "previous": 0.4155,
+      "contact": 0.3489,
+      "dias_desde_contacto": 0.2177,
+      "contacto_previo": 0.2173,
+      "default": 0.1868,
+      "age": 0.1535,
+      "job": 0.1429,
+      "marital": 0.0524,
+      "education": 0.0278,
+      "campaign": 0.0228,
+      "housing": 0.0048,
+      "day_of_week": 0.0018,
+      "loan": 0.0001
+    }
+  }
+}

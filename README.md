@@ -43,10 +43,10 @@ El detalle de cada entrega, con sus fechas y entregables, está en la [bitácora
 
 | Fase | Entregables | Estado |
 |---|---|---|
-| **1 · Entendimiento del negocio y carga de datos** | [Marco de proyecto](docs/business_understanding/project_charter.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | ✅ Entregada |
-| **2 · Preprocesamiento y análisis exploratorio** | [Reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | ✅ Entregada |
+| **1 · Entendimiento del negocio y carga de datos** | [Índice de la fase](docs/business_understanding/README.md) · [marco de proyecto](docs/business_understanding/project_charter.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | ✅ Entregada |
+| **2 · Preprocesamiento y análisis exploratorio** | [Índice de la fase](docs/data/README.md) · [reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | ✅ Entregada |
 | **3 · Modelamiento y extracción de características** | [Índice de la fase](docs/modeling/README.md) · [Reporte de la línea base](docs/modeling/baseline_models.md) · [reporte del modelo final](docs/modeling/model_report.md) · [extracción de características](src/depositos/preprocessing/caracteristicas.py) · [modelos](src/depositos/models/modelos.py) · [experimentos](src/depositos/training/experimentos.py) · [evaluación](src/depositos/evaluation/evaluacion.py) · [notebook](notebooks/Fase_3_Modelamiento_y_extraccion_de_caracteristicas.ipynb) | ✅ Entregada |
-| **4 · Despliegue** | [Índice de la fase](docs/deployment/README.md) · [documento de despliegue](docs/deployment/deploymentdoc.md) · [infraestructura y costos](docs/deployment/infraestructura.md) · [código de despliegue](src/depositos/deployment/) · [imagen](Dockerfile) · [notebook](notebooks/Fase_4_Despliegue.ipynb) | ✅ Entregada |
+| **4 · Despliegue** | [Índice de la fase](docs/deployment/README.md) · [documento de despliegue](docs/deployment/deploymentdoc.md) · [infraestructura y costos](docs/deployment/infraestructura.md) · [código de despliegue](src/depositos/deployment/) · [imagen](Dockerfile) y [despliegue local](docker-compose.yml) · [notebook](notebooks/Fase_4_Despliegue.ipynb) | ✅ Entregada |
 | **5 · Evaluación y entrega final** | Evaluación frente a los criterios de éxito y reporte de salida | Pendiente |
 
 ## Resultados del modelo
@@ -99,7 +99,7 @@ Requiere Python 3.10 o superior.
 ```bash
 git clone https://github.com/NatoRemolina/prediccion-depositos-bancarios.git
 cd prediccion-depositos-bancarios
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 ```
@@ -131,8 +131,17 @@ Filas limpias: 41,176 · Columnas: 22
 Columnas eliminadas: pdays, duration
 Columnas nuevas: orden, contacto_previo, dias_desde_contacto
 Tasa de aceptación: 11.27%
+Faltantes conservados, por columna:
+  job                      330 ( 0.80%)
+  marital                   80 ( 0.19%)
+  education               1730 ( 4.20%)
+  default                 8596 (20.88%)
+  housing                  990 ( 2.40%)
+  loan                     990 ( 2.40%)
+  dias_desde_contacto    39661 (96.32%)
 Entrenamiento: 32,940 filas, 11.27% de aceptación
 Prueba: 8,236 filas, 11.27% de aceptación
+Archivos guardados en data/processed
 ```
 
 Para usar los datos desde Python:
@@ -186,9 +195,9 @@ prediccion-depositos-bancarios/
 │   ├── entregas.md               Bitácora de las entregas por fase
 │   ├── business_understanding/   Marco de proyecto
 │   ├── data/                     Definición, diccionario y reporte de datos, con sus figuras
-│   ├── modeling/                 Reportes de la línea base y del modelo final, con sus figuras
-│   ├── deployment/               Documento de despliegue, infraestructura y ejemplos
-│   └── acceptance/               Reporte de salida
+│   ├── modeling/                 Reportes de la línea base y del modelo final, resultados y figuras
+│   ├── deployment/               Despliegue, infraestructura, mediciones, figuras y ejemplos
+│   └── acceptance/               Reporte de salida, que se completa en la Fase 5
 ├── notebooks/                    Un notebook por fase, ejecutado y con salidas
 ├── scripts/                      Puntos de entrada ejecutables de cada etapa
 ├── src/depositos/                Paquete de Python con el código reutilizable
@@ -198,8 +207,10 @@ prediccion-depositos-bancarios/
 │   ├── training/                 Validación cruzada, comparación y ajuste
 │   ├── evaluation/               Métricas y evaluación final
 │   ├── deployment/               Empaquetado, servicio web, predicción y monitoreo
-│   └── visualization/            Tablas y figuras
+│   └── visualization/            Figuras de todos los reportes
 ├── tests/                        Pruebas automáticas
+├── Dockerfile                    Imagen del servicio de predicción
+├── docker-compose.yml            Despliegue local de una réplica
 └── pyproject.toml                Definición del paquete y sus dependencias
 ```
 
@@ -214,6 +225,7 @@ Las carpetas `data/` y `models/` no se versionan en Git: se generan con los scri
 | [Diccionario de datos](docs/data/data_dictionary.md) | Qué significa cada variable y qué valores toma |
 | [Reporte de datos](docs/data/data_summary.md) | Qué calidad tienen los datos y qué relación guardan con el objetivo |
 | [Bitácora de entregas](docs/entregas.md) | Qué se entregó en cada fase, cuándo y dónde está |
+| [Índice de la Fase 1](docs/business_understanding/README.md) y [de la Fase 2](docs/data/README.md) | Cómo se relacionan los entregables de negocio y de datos con la rúbrica |
 | [Índice de la Fase 3](docs/modeling/README.md) | Cómo se relacionan los entregables de modelamiento con la rúbrica |
 | [Reporte de la línea base](docs/modeling/baseline_models.md) | Cómo rinden los modelos y las técnicas de características frente a la referencia |
 | [Reporte del modelo final](docs/modeling/model_report.md) | Qué modelo se eligió, cómo rinde en la prueba y cuáles son sus límites |
@@ -225,7 +237,7 @@ Las carpetas `data/` y `models/` no se versionan en Git: se generan con los scri
 
 - **Datos verificables.** La carga valida columnas, tipos, número de filas y valores del objetivo, y registra la huella del archivo descargado.
 - **Preprocesamiento validado.** Una función comprueba el resultado y detiene el proceso si algo no cuadra.
-- **Pruebas automáticas.** 45 pruebas cubren el preprocesamiento, la extracción de características, las métricas, los modelos y el despliegue, sin necesidad de descargar datos:
+- **Pruebas automáticas.** 63 pruebas cubren el preprocesamiento, la extracción de características, las métricas, los modelos y el despliegue, sin necesidad de descargar datos:
 
 ```bash
 pip install -e ".[dev]"
@@ -233,15 +245,16 @@ pytest
 ```
 
 - **Resultados deterministas.** La partición y el ranking de variables usan semillas fijas; las figuras se regeneran idénticas.
-- **Versiones comprobadas.** El flujo completo se ejecutó con Python 3.12 y 3.14, y con pandas 2.3 y 3.1, con resultados idénticos.
-- **Prueba protegida.** El conjunto de prueba se aparta en el preprocesamiento. Los modelos se comparan y se ajustan con validación cruzada sobre el entrenamiento, y la prueba se usa una sola vez.
+- **Versiones comprobadas.** El flujo completo se ejecutó con pandas 3.0 y 3.1 sobre Python 3.14, y la imagen del servicio instala las versiones exactas que crearon el modelo. Desde un clon limpio, las trece figuras y el archivo de resultados de la evaluación salen idénticos byte a byte, y el modelo conserva su misma huella.
+- **Prueba protegida.** El conjunto de prueba se aparta en el preprocesamiento y no interviene en ninguna decisión de modelamiento: los modelos se comparan y se ajustan con validación cruzada sobre el entrenamiento, y la prueba se abre al final para medir.
+- **Análisis exploratorio sobre todos los datos, y por qué no contamina.** El reporte descriptivo de la Fase 2 cubre el conjunto completo. Los umbrales que inspiró son valores redondos fijados a mano, 25 y 60 años y 50 casos mínimos por categoría, no cifras optimizadas: calculadas solo con el entrenamiento, las tasas que los motivan son 21,47 % y 39,30 % frente a 20,96 % y 39,60 %. El ranking de información mutua sí se calculó solo con el entrenamiento, y todo lo que el flujo aprende se ajusta dentro de cada pliegue.
 - **Sin fugas en la extracción.** Topes, escalas, categorías y componentes se aprenden dentro de cada pliegue.
 
 ## Limitaciones
 
 - **Los datos son de otro país y de otra época.** Provienen de un banco portugués entre 2008 y 2010, en plena crisis financiera. Las conclusiones no se trasladan a otra entidad sin validación local.
 - **El modelo ordena, no explica causas.** Estima quién es más propenso a aceptar; no mide cuánto cambia la decisión de un cliente por recibir la llamada.
-- **Los indicadores económicos identifican el periodo.** Pueden hacer que el modelo aprenda la época en lugar del perfil del cliente; se evaluará con y sin ellos.
+- **Los indicadores económicos identifican el periodo.** Hacen que el modelo aprenda en parte la época y no solo el perfil del cliente. Se evaluó con y sin ellos: quitarlos cuesta unos 0,065 de captura y tampoco resuelve el envejecimiento del modelo.
 - **Hay variables sensibles,** como la edad y el estado civil. Su uso se revisará por grupos antes de recomendar el modelo.
 
 ## Próximos pasos

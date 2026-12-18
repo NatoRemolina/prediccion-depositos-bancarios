@@ -7,9 +7,11 @@ ellas sin coordinación alguna.
 
 Rutas:
 
-* ``GET /salud``: si el servicio está listo. La usa el orquestador.
+* ``GET /salud``: si el servicio está listo. La usa el orquestador y es la
+  única ruta sin clave, porque la sonda del contenedor no la lleva.
 * ``GET /modelo``: la ficha del modelo en servicio.
-* ``POST /predicciones``: la lista de clientes a puntuar.
+* ``POST /predicciones``: la lista de clientes a puntuar, hasta 5.000 por
+  petición.
 * ``GET /docs``: la documentación interactiva que genera FastAPI.
 
 Configuración, por variables de entorno:
@@ -29,11 +31,13 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from depositos import __version__
 from depositos.deployment.esquemas import (
+    MAXIMO_DE_BYTES,
+    MAXIMO_POR_PETICION,
     Cliente,
     InformacionDelModelo,
     PeticionDePrediccion,
@@ -51,9 +55,34 @@ CABECERA_CLAVE = "X-API-Key"
 
 registro = logging.getLogger("depositos.servicio")
 
+
+def _configurar_registro() -> None:
+    """Hace que el registro del servicio salga de verdad por la salida estándar.
+
+    Uvicorn configura sus propios registradores y deja el raíz sin manejadores,
+    de modo que sin esto los avisos del servicio se descartarían en silencio
+    dentro del contenedor.
+    """
+    propio = logging.getLogger("depositos")
+    # Si alguien ya fijó el nivel, manda su decisión: así un notebook o una
+    # prueba pueden silenciar el servicio sin tocar su código.
+    if propio.level == logging.NOTSET:
+        propio.setLevel(logging.INFO)
+    if propio.handlers:
+        return
+    de_uvicorn = logging.getLogger("uvicorn.error").handlers
+    if de_uvicorn:
+        for manejador in de_uvicorn:
+            propio.addHandler(manejador)
+    else:
+        manejador = logging.StreamHandler()
+        manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s · %(message)s"))
+        propio.addHandler(manejador)
+    propio.propagate = False
+
 # El paquete vive en el estado de la aplicación; esta variable guarda la copia
 # que usan las rutas y se llena al arrancar.
-_estado: dict = {"paquete": None, "error": None}
+_estado: dict = {"paquete": None, "error": None, "diferencias": {}}
 
 
 def _carpeta_del_paquete() -> str:
@@ -71,11 +100,16 @@ def cargar_en_memoria() -> None:
         verificar = os.environ.get(VARIABLE_HUELLA, "1") != "0"
         _estado["paquete"] = cargar_paquete(_carpeta_del_paquete(), verificar=verificar)
         _estado["error"] = None
-        registro.info(
-            "modelo cargado",
-            extra={"version": _estado["paquete"].version, "umbral": _estado["paquete"].umbral},
-        )
+        # Las diferencias de entorno se calculan una vez, no en cada consulta.
         diferencias = _estado["paquete"].diferencias_de_entorno()
+        _estado["diferencias"] = diferencias
+        registro.info(
+            "modelo cargado · versión %s · umbral %.4f",
+            _estado["paquete"].version,
+            _estado["paquete"].umbral,
+        )
+        if not _estado["paquete"].referencia:
+            registro.warning("el paquete no trae referencia de monitoreo: los lotes no se podrán comparar")
         if diferencias:
             registro.warning(
                 "el entorno no coincide con el del empaquetado: %s",
@@ -92,6 +126,7 @@ def cargar_en_memoria() -> None:
 
 @asynccontextmanager
 async def _ciclo_de_vida(app: FastAPI):
+    _configurar_registro()
     cargar_en_memoria()
     yield
     _estado["paquete"] = None
@@ -109,11 +144,17 @@ app = FastAPI(
 
 
 def verificar_clave(x_api_key: str | None = Header(default=None, alias=CABECERA_CLAVE)) -> None:
-    """Exige la clave de acceso cuando el despliegue la tiene configurada."""
+    """Exige la clave de acceso cuando el despliegue la tiene configurada.
+
+    La comparación se hace en bytes y en tiempo constante: sobre cadenas,
+    ``compare_digest`` falla con un error del servidor en cuanto la cabecera
+    trae un carácter que no sea ASCII, y eso lo decide quien llama.
+    """
     esperada = os.environ.get(VARIABLE_CLAVE)
     if not esperada:
         return
-    if not x_api_key or not secrets.compare_digest(x_api_key, esperada):
+    recibida = (x_api_key or "").encode("utf-8")
+    if not x_api_key or not secrets.compare_digest(recibida, esperada.encode("utf-8")):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Clave de acceso ausente o incorrecta")
 
 
@@ -125,15 +166,27 @@ def _paquete_listo():
 
 
 @app.get("/salud", response_model=Salud, summary="Estado del servicio", tags=["operación"])
-def salud() -> Salud:
-    """Dice si hay un modelo cargado y cuál es."""
+def salud(respuesta: Response) -> Salud:
+    """Dice si hay un modelo cargado y cuál es.
+
+    Sin modelo responde 503, no solo un cuerpo con el aviso: las sondas de los
+    orquestadores miran el código de estado, de modo que un 200 haría que el
+    balanceador mandara tráfico a una réplica que no puede atender.
+    """
     paquete = _estado["paquete"]
     if paquete is None:
+        respuesta.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return Salud(estado="sin modelo")
     return Salud(estado="listo", version_del_modelo=paquete.version)
 
 
-@app.get("/modelo", response_model=InformacionDelModelo, summary="Ficha del modelo", tags=["operación"])
+@app.get(
+    "/modelo",
+    response_model=InformacionDelModelo,
+    summary="Ficha del modelo",
+    tags=["operación"],
+    dependencies=[Depends(verificar_clave)],
+)
 def informacion_del_modelo() -> InformacionDelModelo:
     """Describe el modelo en servicio, su umbral y el desempeño que se le midió."""
     paquete = _paquete_listo()
@@ -149,7 +202,7 @@ def informacion_del_modelo() -> InformacionDelModelo:
         columnas_recibidas=COLUMNAS_RECIBIDAS,
         calidad=metadatos.get("calidad", {}),
         entorno=metadatos["entorno"],
-        diferencias_de_entorno=paquete.diferencias_de_entorno(),
+        diferencias_de_entorno=_estado["diferencias"],
     )
 
 
@@ -167,6 +220,11 @@ def predecir(peticion: PeticionDePrediccion) -> RespuestaDePrediccion:
     el tiempo empleado, nunca los datos del cliente.
     """
     paquete = _paquete_listo()
+    if len(peticion.clientes) > MAXIMO_POR_PETICION:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"La petición trae {len(peticion.clientes)} clientes y el máximo es {MAXIMO_POR_PETICION}",
+        )
     comienzo = time.perf_counter()
     resultado = puntuar(paquete, [cliente.a_registro() for cliente in peticion.clientes])
     milisegundos = (time.perf_counter() - comienzo) * 1000
@@ -176,26 +234,37 @@ def predecir(peticion: PeticionDePrediccion) -> RespuestaDePrediccion:
             indice=posicion,
             probabilidad=round(float(fila.probabilidad), 6),
             decil=int(fila.decil),
-            llamar=bool(fila.llamar),
+            supera_umbral=bool(fila.supera_umbral),
         )
         for posicion, fila in enumerate(resultado.itertuples())
     ]
     registro.info(
-        "predicción atendida",
-        extra={
-            "clientes": len(predicciones),
-            "milisegundos": round(milisegundos, 2),
-            "version": paquete.version,
-        },
+        "predicción atendida · clientes %d · %.2f ms · versión %s",
+        len(predicciones),
+        milisegundos,
+        paquete.version,
     )
     return RespuestaDePrediccion(
         version_del_modelo=paquete.version,
         umbral=paquete.umbral,
         clientes=len(predicciones),
-        seleccionados=int(resultado["llamar"].sum()),
-        milisegundos=round(milisegundos, 2),
+        sobre_el_umbral=int(resultado["supera_umbral"].sum()),
+        milisegundos_de_calculo=round(milisegundos, 2),
         predicciones=predicciones,
     )
+
+
+@app.middleware("http")
+async def _limitar_tamano(request: Request, siguiente):
+    """Rechaza un cuerpo desmedido antes de leerlo y analizarlo."""
+    declarado = request.headers.get("content-length")
+    if declarado and declarado.isdigit() and int(declarado) > MAXIMO_DE_BYTES:
+        registro.warning("petición rechazada por tamaño: %s bytes", declarado)
+        return JSONResponse(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            content={"detail": f"El cuerpo supera el máximo de {MAXIMO_DE_BYTES} bytes"},
+        )
+    return await siguiente(request)
 
 
 @app.exception_handler(ValueError)

@@ -8,6 +8,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+from depositos.visualization.modelos import coma, formato_miles
 import numpy as np
 import pandas as pd
 from sklearn.feature_selection import mutual_info_classif
@@ -185,8 +187,13 @@ def figura_objetivo(datos: pd.DataFrame):
     conteo = datos[OBJETIVO].value_counts().sort_index()
     fig, ax = plt.subplots(figsize=(6, 3.4))
     barras = ax.bar(["No acepta", "Acepta"], conteo.values, color=[GRIS, AZUL])
-    ax.bar_label(barras, labels=[f"{v:,} · {v / len(datos):.2%}" for v in conteo.values], padding=3)
+    ax.bar_label(
+        barras,
+        labels=[coma(f"{v:,} · {v / len(datos):.2%}").replace("%", " %") for v in conteo.values],
+        padding=3,
+    )
     ax.set_ylabel("Contactos")
+    formato_miles(ax)
     ax.set_ylim(0, conteo.max() * 1.15)
     ax.set_title("Distribución de la variable objetivo")
     _limpiar(ax)
@@ -233,12 +240,12 @@ def figura_categoricas(datos: pd.DataFrame):
         ax.set_yticks(posiciones, tabla[columna].astype(str))
         ax.axvline(base, color=NARANJA, linestyle="--", linewidth=1.2)
         for y, (tasa, n) in enumerate(zip(tabla["tasa"], tabla["contactos"])):
-            ax.text(tasa + 0.6, y, f"{tasa:.0f} % · n={n:,}", va="center", fontsize=7.5)
+            ax.text(tasa + 0.6, y, coma(f"{tasa:.0f} % · n={n:,}"), va="center", fontsize=7.5)
         ax.set_xlim(0, max(tabla["tasa"].max() * 1.45, base * 2))
         ax.set_title(columna)
         ax.spines[["top", "right"]].set_visible(False)
     fig.suptitle(
-        f"Tasa de aceptación por categoría · la línea punteada es la tasa general, {base:.2f} %"
+        coma(f"Tasa de aceptación por categoría · la línea punteada es la tasa general, {base:.2f} %")
     )
     fig.tight_layout()
     return fig
@@ -254,7 +261,7 @@ def figura_correlacion(datos: pd.DataFrame):
     for i in range(len(columnas)):
         for j in range(len(columnas)):
             valor = matriz.iloc[i, j]
-            ax.text(j, i, f"{valor:.2f}", ha="center", va="center", fontsize=8,
+            ax.text(j, i, coma(f"{valor:.2f}"), ha="center", va="center", fontsize=8,
                     color="white" if abs(valor) > 0.6 else "#1f2328")
     fig.colorbar(imagen, ax=ax, fraction=0.046, pad=0.04)
     ax.set_title("Correlación de Pearson entre variables numéricas y el objetivo")
@@ -267,7 +274,7 @@ def figura_ranking(ranking: pd.DataFrame):
     fig, ax = plt.subplots(figsize=(7.5, 6))
     ax.barh(tabla["variable"], tabla["informacion_mutua"], color=AZUL)
     for y, valor in enumerate(tabla["informacion_mutua"]):
-        ax.text(valor + 0.001, y, f"{valor:.3f}", va="center", fontsize=8)
+        ax.text(valor + 0.001, y, coma(f"{valor:.3f}"), va="center", fontsize=8)
     ax.set_xlim(0, tabla["informacion_mutua"].max() * 1.15)
     ax.set_xlabel("Información mutua con el objetivo")
     ax.set_title("Ranking de variables · calculado con el entrenamiento")
@@ -282,6 +289,7 @@ def figura_tiempo(datos: pd.DataFrame):
     ax.plot(tabla["orden"], tabla["tasa"], color=AZUL, linewidth=2, label="Tasa de aceptación")
     ax.set_ylabel("Tasa de aceptación, en %", color=AZUL)
     ax.set_xlabel("Posición en el archivo, que sigue el orden de las fechas")
+    formato_miles(ax, "x")
     ax.spines[["top"]].set_visible(False)
     otro = ax.twinx()
     otro.plot(tabla["orden"], tabla["euribor3m"], color=NARANJA, linewidth=2, linestyle="--")

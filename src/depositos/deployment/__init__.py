@@ -23,6 +23,8 @@ from depositos.deployment.prediccion import (
     construir_tabla,
     priorizar,
     puntuar,
+    puntuar_tabla,
+    validar_lote,
 )
 
 __all__ = [
@@ -34,4 +36,6 @@ __all__ = [
     "empaquetar",
     "priorizar",
     "puntuar",
+    "puntuar_tabla",
+    "validar_lote",
 ]

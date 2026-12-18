@@ -14,7 +14,7 @@ Punto de entrada de la tercera entrega del proyecto **Predicción de aceptación
 - **Captura al contactar el 20 %:** 0,670 frente a la meta de 0,50.
 - **Lift:** 3,35 frente a la meta de 2,5.
 - **ROC AUC:** 0,814 frente a la meta de 0,75.
-- **Advertencia:** entrenado con el pasado y evaluado con el futuro, el ROC AUC baja a 0,669. El modelo necesita reentrenamiento periódico y monitoreo.
+- **Advertencia:** entrenado con el pasado y evaluado con el futuro, el ROC AUC baja a 0,669. El modelo necesita reentrenamiento periódico y monitoreo, que la Fase 4 implementó.
 
 ## Entregables frente a la rúbrica
 
@@ -92,7 +92,7 @@ notebooks/Fase_3_…ipynb              Notebook ejecutado de la fase
 
 ## Garantías del proceso
 
-- **La prueba se usó una sola vez.** Los modelos se compararon y se ajustaron con validación cruzada sobre el entrenamiento.
+- **La prueba no intervino en ninguna decisión.** Los modelos se compararon y se ajustaron con validación cruzada sobre el entrenamiento; la prueba se abrió al final, solo para medir.
 - **Sin fugas en la extracción.** Topes, escalas, categorías y componentes se aprenden dentro de cada pliegue.
 - **La regla de elección se fijó antes de ver los resultados:** mayor captura, con el ROC AUC como desempate.
 - **Los límites se reportan.** La prueba temporal y la ventaja modesta sobre el modelo base están en los reportes, no ocultas.

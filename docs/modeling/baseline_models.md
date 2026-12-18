@@ -1,4 +1,4 @@
-# Reporte del Modelo Baseline
+# Reporte de la línea base
 
 Este documento contiene los resultados de la línea base del proyecto **Predicción de aceptación de depósitos a término**: el modelo de referencia, el modelo base y su comparación con los demás modelos y con las técnicas de selección y extracción de características.
 
@@ -81,6 +81,8 @@ Cada valor es la media de los 5 pliegues, acompañada de su desviación.
 
 ![Línea base en validación cruzada](figuras/01_linea_base.png)
 
+**Figura 1.** Captura y ROC AUC de cada modelo en validación cruzada de cinco pliegues. La línea punteada marca la meta del marco de proyecto.
+
 **Comparación de técnicas de selección y extracción de características**
 
 Se evalúan cinco conjuntos con dos modelos de naturaleza distinta, uno lineal y uno de árboles, porque una técnica puede ayudar a uno y no al otro.
@@ -90,7 +92,7 @@ Se evalúan cinco conjuntos con dos modelos de naturaleza distinta, uno lineal y
 | Completo | Ingeniería, codificación y escalado | Punto de partida | 65 |
 | PCA en económicos | **Extracción:** los 5 indicadores económicos se resumen en 2 componentes principales | Tres de ellos tienen correlaciones entre 0,91 y 0,97. Dos componentes conservan el 89 % de su varianza | 62 |
 | Filtro por información mutua | **Selección por filtro:** las 20 características con mayor información mutua con el objetivo | Mide cualquier dependencia, no solo la lineal, y no depende del modelo | 20 |
-| Selección embebida L1 | **Selección embebida:** las características con coeficiente distinto de cero en un modelo lineal con penalización L1 | La penalización lleva a cero los coeficientes redundantes; selecciona teniendo en cuenta las demás variables | 19 en promedio |
+| Selección embebida L1 | **Selección embebida:** las características que sobreviven a un `LinearSVC` con penalización L1, ajustado con `C` de 0,003 y clases reequilibradas | La penalización lleva a cero los coeficientes redundantes; selecciona teniendo en cuenta las demás variables | 19 en promedio |
 | Sin económicos | **Selección por conocimiento del problema:** se excluyen los 5 indicadores económicos | Identifican el periodo más que al cliente; interesa saber cuánto depende el modelo de ellos | 60 |
 
 | Conjunto | Regresión logística: captura | Regresión logística: ROC AUC | Potenciación: captura | Potenciación: ROC AUC |
@@ -102,6 +104,8 @@ Se evalúan cinco conjuntos con dos modelos de naturaleza distinta, uno lineal y
 | Sin económicos | 0,559 ± 0,009 | 0,762 | 0,577 ± 0,010 | 0,776 |
 
 ![Técnicas de características en validación cruzada](figuras/02_tecnicas.png)
+
+**Figura 2.** Captura de cada combinación de modelo y técnica de características.
 
 **Qué características elige cada técnica de selección**
 
@@ -128,22 +132,22 @@ La lista completa de cada conjunto está en [`resultados_entrenamiento.json`](re
 
 - **Triplica a la referencia.** Con la regresión logística, el 20 % mejor puntuado contiene el 62,2 % de las aceptaciones, frente al 18,9 % de llamar sin orden. El lift es de 3,11.
 - **Cumple los tres criterios de éxito** en validación cruzada: captura de 0,622 frente a la meta de 0,50, lift de 3,11 frente a 2,5 y ROC AUC de 0,790 frente a 0,75.
-- **Es el más rápido y el más fácil de explicar.** Se ajusta en 0,07 segundos y cada coeficiente tiene lectura directa.
+- **Es el más rápido y el más fácil de explicar.** Se ajusta en 0,06 segundos y cada coeficiente tiene lectura directa.
 
 **Debilidades del modelo base**
 
 - **Es el de menor desempeño entre los tres modelos reales,** aunque por poco: 0,622 frente a 0,645 del mejor.
-- **Solo capta relaciones no lineales si se las preparan a mano,** como se hizo con la edad.
+- **Solo capta relaciones no lineales si se preparan a mano,** como se hizo con la edad.
 
 **Sobre la comparación entre modelos**
 
-- **Las diferencias son pequeñas.** La potenciación de gradiente supera al modelo base en 0,023 de captura, cuando la variación entre pliegues es de 0,014 a 0,017. Es una ventaja consistente en las cuatro métricas, pero no amplia.
+- **Las diferencias son pequeñas.** La potenciación de gradiente supera al modelo base en 0,022 de captura, cuando la variación entre pliegues es de 0,014 a 0,017. Es una ventaja consistente en las cuatro métricas, pero no amplia.
 - **Ningún modelo complejo cambia el orden de magnitud.** Los tres quedan entre 0,62 y 0,65 de captura. Esto concuerda con el análisis exploratorio, que encontró 540 contactos con perfiles de resultado contradictorio: hay un techo.
 
 **Sobre las técnicas de características**
 
-- **Reducir de 65 a 20 características casi no cuesta.** El filtro por información mutua pierde 0,005 de captura en el modelo lineal y 0,007 en el de árboles, dentro de la variación entre pliegues. Un modelo con la tercera parte de las columnas rinde prácticamente igual.
-- **El PCA no ayuda a ordenar mejor.** Resuelve la redundancia entre indicadores, pero baja la captura del modelo lineal de 0,622 a 0,610. En el modelo de árboles logra la mejor precisión media, 0,471, y el mejor ROC AUC, 0,802, sin mejorar la captura.
+- **Reducir de 65 a 20 características casi no cuesta.** El filtro por información mutua pierde 0,005 de captura en el modelo lineal y 0,006 en el de árboles, dentro de la variación entre pliegues. Un modelo con la tercera parte de las columnas rinde prácticamente igual.
+- **El PCA no ayuda a ordenar mejor.** Resuelve la redundancia entre indicadores, pero baja la captura del modelo lineal de 0,622 a 0,610. En el modelo de árboles logra la mejor precisión media, 0,471, y el mejor ROC AUC, 0,802, según [`resultados_entrenamiento.json`](resultados_entrenamiento.json), sin mejorar la captura.
 - **La selección embebida es la que más reduce,** hasta 19 características, con una pérdida similar en el modelo lineal y algo mayor en el de árboles.
 - **Quitar los indicadores económicos sí cuesta:** unos 0,065 de captura en ambos modelos. Es la mayor diferencia de toda la tabla y confirma que el contexto económico es la señal más fuerte. Aun sin ellos, ambos modelos cumplen los criterios de éxito.
 

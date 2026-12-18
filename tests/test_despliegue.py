@@ -11,7 +11,14 @@ import pandas as pd
 import pytest
 
 from depositos.database.carga import COLUMNAS
-from depositos.deployment import cargar_paquete, construir_tabla, empaquetar, priorizar, puntuar
+from depositos.deployment import (
+    cargar_paquete,
+    construir_tabla,
+    empaquetar,
+    priorizar,
+    puntuar,
+    validar_lote,
+)
 from depositos.deployment.esquemas import Cliente
 from depositos.deployment.monitoreo import ALERTA, comparar, psi, resumen_de_referencia
 from depositos.deployment.paquete import ARCHIVO_MODELO, FRACCION_LLAMADA
@@ -98,7 +105,9 @@ def paquete(carpeta_del_paquete):
 
 def test_el_paquete_guarda_modelo_metadatos_y_referencia(carpeta_del_paquete):
     archivos = {archivo.name for archivo in carpeta_del_paquete.iterdir()}
-    assert archivos == {ARCHIVO_MODELO, "metadatos.json", "referencia.json"}
+    assert archivos == {ARCHIVO_MODELO, "metadatos.json", "referencia.json", "requisitos.txt"}
+    requisitos = (carpeta_del_paquete / "requisitos.txt").read_text(encoding="utf-8")
+    assert "scikit-learn==" in requisitos
     metadatos = json.loads((carpeta_del_paquete / "metadatos.json").read_text(encoding="utf-8"))
     assert metadatos["version"] == "1.0.0-prueba"
     assert metadatos["entradas"]["columnas_del_modelo"][0] == "age"
@@ -166,9 +175,18 @@ def test_los_deciles_van_del_mejor_al_peor():
 
 def test_la_puntuacion_devuelve_probabilidad_decil_y_decision(paquete):
     resultado = puntuar(paquete, [CLIENTE, dict(CLIENTE, euribor3m=4.857, age=70)])
-    assert list(resultado.columns) == ["probabilidad", "decil", "llamar"]
+    assert list(resultado.columns) == ["probabilidad", "decil", "supera_umbral"]
     assert resultado["probabilidad"].between(0, 1).all()
-    assert (resultado["llamar"] == (resultado["probabilidad"] >= paquete.umbral)).all()
+    assert (resultado["supera_umbral"] == (resultado["probabilidad"] >= paquete.umbral)).all()
+
+
+def test_el_umbral_coincide_con_el_corte_del_segundo_decil(paquete):
+    # De esta igualdad depende que superar el umbral equivalga a estar en los
+    # dos mejores deciles. Se rompería si la fracción de llamada dejara de ser
+    # un múltiplo de un décimo.
+    assert paquete.umbral == pytest.approx(paquete.cortes_de_decil[1])
+    resultado = puntuar(paquete, [dict(CLIENTE, age=edad) for edad in (22, 35, 48, 61, 74)])
+    assert ((resultado["decil"] <= 2) == resultado["supera_umbral"]).all()
 
 
 def test_puntuar_de_a_uno_da_el_mismo_resultado_que_en_lote(paquete):
@@ -198,6 +216,51 @@ def test_la_capacidad_debe_ser_una_proporcion(paquete):
             priorizar(resultado, invalida)
 
 
+def test_el_lote_rechaza_categorias_que_el_modelo_no_vio(paquete):
+    tabla = construir_tabla([dict(CLIENTE, job="astronauta")], paquete.columnas)
+    with pytest.raises(ValueError, match="job"):
+        validar_lote(tabla, paquete)
+
+
+@pytest.mark.parametrize(
+    "invalido", [{"age": 5}, {"age": 200}, {"campaign": 0}, {"previous": -1}, {"euribor3m": -2.0}]
+)
+def test_el_lote_rechaza_valores_fuera_de_rango(paquete, invalido):
+    tabla = construir_tabla([dict(CLIENTE, **invalido)], paquete.columnas)
+    with pytest.raises(ValueError, match="fuera de rango"):
+        validar_lote(tabla, paquete)
+
+
+def test_puntuar_con_validacion_acepta_un_cliente_correcto(paquete):
+    assert len(puntuar(paquete, [CLIENTE], validar=True)) == 1
+    with pytest.raises(ValueError):
+        puntuar(paquete, [dict(CLIENTE, age=5)], validar=True)
+
+
+def test_un_lote_mas_pequeno_que_la_capacidad_no_obliga_a_llamar(paquete):
+    # Con un solo cliente y capacidad del 20 %, el cupo es cero: la capacidad
+    # es un tope, no un piso de una llamada.
+    resultado = priorizar(puntuar(paquete, [dict(CLIENTE, age=30)]), capacidad=0.20)
+    assert resultado["llamar"].sum() == 0
+    diez = priorizar(puntuar(paquete, [dict(CLIENTE, age=20 + i) for i in range(10)]), capacidad=0.25)
+    assert diez["llamar"].sum() == 2
+
+
+@pytest.mark.parametrize("valor", [None, "", "sin dato"])
+def test_pdays_que_no_es_un_numero_se_rechaza_en_vez_de_invertir_el_contacto(valor):
+    with pytest.raises(ValueError, match="pdays"):
+        construir_tabla([dict(CLIENTE, pdays=valor)])
+
+
+@pytest.mark.parametrize("sin_contacto", [999, "999", 999.0])
+def test_pdays_se_interpreta_igual_venga_como_venga_del_archivo(sin_contacto):
+    # Un CSV puede entregar la columna como texto. Antes, un 999 entre comillas
+    # convertía a un cliente nunca contactado en uno contactado hace 999 días.
+    tabla = construir_tabla([dict(CLIENTE, pdays=sin_contacto), dict(CLIENTE, pdays="3")])
+    assert tabla["contacto_previo"].tolist() == [0, 1]
+    assert tabla["dias_desde_contacto"].tolist()[1] == 3.0
+
+
 # --- Monitoreo -----------------------------------------------------------
 
 
@@ -211,6 +274,12 @@ def test_el_psi_crece_cuando_la_poblacion_se_corre():
     fuerte = psi({"a": 0.5, "b": 0.5}, {"a": 0.95, "b": 0.05})
     assert leve < fuerte
     assert fuerte > ALERTA
+
+
+def test_sin_referencia_el_monitoreo_lo_dice_en_vez_de_callarlo(procesados):
+    entradas, _ = separar_entradas(procesados)
+    reporte = comparar({}, entradas)
+    assert reporte["estado"] == "sin referencia"
 
 
 def test_el_monitoreo_marca_una_poblacion_distinta(procesados):
@@ -256,14 +325,33 @@ def test_salud_y_ficha_del_modelo(cliente_http):
     assert "duration" not in ficha["columnas_recibidas"]
 
 
-def test_predice_una_lista_y_cuenta_los_seleccionados(cliente_http):
+def test_predice_una_lista_y_cuenta_los_que_superan_el_umbral(cliente_http):
     respuesta = cliente_http.post("/predicciones", json={"clientes": [CLIENTE, dict(CLIENTE, age=70)]})
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
     assert cuerpo["clientes"] == 2
     assert [p["indice"] for p in cuerpo["predicciones"]] == [0, 1]
-    assert cuerpo["seleccionados"] == sum(p["llamar"] for p in cuerpo["predicciones"])
+    assert cuerpo["sobre_el_umbral"] == sum(p["supera_umbral"] for p in cuerpo["predicciones"])
     assert all(1 <= p["decil"] <= 10 for p in cuerpo["predicciones"])
+
+
+def test_rechaza_una_peticion_demasiado_grande_sin_devolver_los_datos(cliente_http):
+    respuesta = cliente_http.post("/predicciones", json={"clientes": [CLIENTE] * 5001})
+    assert respuesta.status_code == 422
+    # El rechazo no puede devolver la lista entera que se envió.
+    assert len(respuesta.content) < 500
+    assert "5000" in respuesta.json()["detail"]
+
+
+def test_una_clave_con_caracteres_no_ascii_se_rechaza_sin_error_del_servidor(cliente_http, monkeypatch):
+    from depositos.deployment.servicio import CABECERA_CLAVE, VARIABLE_CLAVE
+
+    monkeypatch.setenv(VARIABLE_CLAVE, "clave-de-prueba")
+    # La cabecera viaja en bytes, que es como puede llegar de un cliente real.
+    respuesta = cliente_http.post(
+        "/predicciones", json={"clientes": [CLIENTE]}, headers={CABECERA_CLAVE: "clavé".encode("latin-1")}
+    )
+    assert respuesta.status_code == 401
 
 
 def test_rechaza_un_cliente_con_datos_invalidos(cliente_http):
@@ -272,7 +360,7 @@ def test_rechaza_un_cliente_con_datos_invalidos(cliente_http):
         assert respuesta.status_code == 422
 
 
-def test_la_clave_de_acceso_protege_las_predicciones(cliente_http, monkeypatch):
+def test_la_clave_de_acceso_protege_las_predicciones_y_la_ficha(cliente_http, monkeypatch):
     from depositos.deployment.servicio import CABECERA_CLAVE, VARIABLE_CLAVE
 
     monkeypatch.setenv(VARIABLE_CLAVE, "clave-de-prueba")
@@ -281,6 +369,11 @@ def test_la_clave_de_acceso_protege_las_predicciones(cliente_http, monkeypatch):
     assert cliente_http.post("/predicciones", json=cuerpo, headers={CABECERA_CLAVE: "otra"}).status_code == 401
     con_clave = cliente_http.post("/predicciones", json=cuerpo, headers={CABECERA_CLAVE: "clave-de-prueba"})
     assert con_clave.status_code == 200
+
+    # La ficha del modelo expone el umbral y el desempeño: también va protegida.
+    assert cliente_http.get("/modelo").status_code == 401
+    assert cliente_http.get("/modelo", headers={CABECERA_CLAVE: "clave-de-prueba"}).status_code == 200
+
     # La salud no se protege: el orquestador debe poder consultarla siempre.
     assert cliente_http.get("/salud").status_code == 200
 
@@ -300,5 +393,8 @@ def test_el_servicio_avisa_cuando_no_hay_modelo(tmp_path, monkeypatch):
 
     monkeypatch.setenv(VARIABLE_PAQUETE, str(tmp_path / "vacio"))
     with TestClient(app) as cliente:
-        assert cliente.get("/salud").json()["estado"] == "sin modelo"
+        salud = cliente.get("/salud")
+        # El código de estado es lo que miran las sondas, no solo el cuerpo.
+        assert salud.status_code == 503
+        assert salud.json()["estado"] == "sin modelo"
         assert cliente.post("/predicciones", json={"clientes": [CLIENTE]}).status_code == 503

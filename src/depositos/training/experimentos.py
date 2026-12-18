@@ -52,7 +52,9 @@ def validacion_cruzada(flujo, entradas: pd.DataFrame, objetivo: pd.Series, plieg
     tabla = pd.DataFrame(por_pliegue)
     resumen = {f"{nombre}_media": float(tabla[nombre].mean()) for nombre in tabla}
     resumen.update({f"{nombre}_desviacion": float(tabla[nombre].std()) for nombre in tabla})
-    resumen["segundos_de_ajuste"] = float(np.mean(tiempos))
+    # Redondeado: sin esto, cada reejecución ensucia el JSON versionado con
+    # tiempos que no son un resultado del modelo.
+    resumen["segundos_de_ajuste"] = round(float(np.mean(tiempos)), 2)
     resumen["caracteristicas"] = int(round(np.mean(caracteristicas)))
     return resumen
 

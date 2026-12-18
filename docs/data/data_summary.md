@@ -1,10 +1,10 @@
-# Reporte de Datos
+# Reporte de datos
 
 Este documento contiene los resultados del análisis exploratorio de datos del proyecto **Predicción de aceptación de depósitos a término**.
 
 | | |
 |---|---|
-| **Datos analizados** | `data/processed/depositos.parquet`, generado por [`scripts/preprocessing/main.py`](../../scripts/preprocessing/main.py) |
+| **Datos analizados** | `data/processed/depositos.parquet`, generado por [`scripts/preprocessing/main.py`](../../scripts/preprocessing/main.py). La tabla de calidad y la figura de la duración se calculan sobre los datos crudos, por eso algunos conteos difieren en unas pocas filas de los procesados |
 | **Código del análisis** | [`src/depositos/visualization/eda.py`](../../src/depositos/visualization/eda.py), ejecutado con [`scripts/eda/main.py`](../../scripts/eda/main.py) |
 | **Notebook de la fase** | [`notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb`](../../notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) |
 | **Fecha de ejecución** | 3 de diciembre de 2026 |
@@ -82,6 +82,8 @@ El análisis descriptivo usa todos los datos limpios. El ranking de variables se
 
 ![Duración de la llamada según el resultado](figuras/07_duracion.png)
 
+**Figura 1.** Duración de la llamada según el resultado. La diferencia es enorme, y por eso la variable se excluye: solo se conoce al colgar.
+
 **Perfiles de entrada repetidos.** Al quitar `duration`, dos llamadas a clientes con las mismas características en el mismo periodo quedan idénticas para el modelo. No son duplicados que deban borrarse, porque son contactos distintos, pero tienen dos consecuencias que se miden con la función `perfiles_repetidos`:
 
 | Medida | Valor | Consecuencia |
@@ -90,7 +92,7 @@ El análisis descriptivo usa todos los datos limpios. El ranking de variables se
 | Perfiles con resultados contradictorios | 237 perfiles, 540 filas | El mismo perfil a veces acepta y a veces no: ningún modelo puede acertar todas esas filas |
 | Filas de prueba cuyo perfil también está en entrenamiento | 626, el 7,60 % | Un modelo que memoriza puede verse favorecido en esas filas |
 
-Para la fase de modelamiento esto implica reportar la métrica también sobre las filas de prueba con perfil no visto, y preferir la partición temporal como evaluación más exigente.
+Para la fase de modelamiento esto implica reportar la métrica también sobre las filas de prueba con perfil no visto, y evaluar además una partición temporal. Las dos cosas se hicieron en el [reporte del modelo final](../modeling/model_report.md). La partición aleatoria quedó como protocolo principal, por comparabilidad con la línea base, y la temporal como la prueba exigente que mide el envejecimiento.
 
 ## Variable objetivo
 
@@ -102,6 +104,8 @@ Para la fase de modelamiento esto implica reportar la métrica también sobre la
 | 1 · Acepta | 4.639 | 11,27 % |
 
 ![Distribución de la variable objetivo](figuras/01_objetivo.png)
+
+**Figura 2.** Distribución de la variable objetivo. Once de cada cien contactos terminan en depósito.
 
 - **El problema está desbalanceado:** hay casi 8 rechazos por cada aceptación.
 - **La exactitud no sirve como métrica:** responder siempre «no acepta» acertaría el 88,73 % de las veces.
@@ -116,6 +120,8 @@ Para la fase de modelamiento esto implica reportar la métrica también sobre la
 | 5, el más reciente | 30,83 % | 1,03 |
 
 ![Tasa de aceptación y Euribor a lo largo del archivo](figuras/06_tiempo.png)
+
+**Figura 3.** Tasa de aceptación y Euribor a lo largo del archivo, que sigue el orden de las fechas.
 
 La tasa se multiplica por diez entre el primer tramo y el último, a la vez que cae la tasa de interés. Es el hallazgo más importante de la fase: el comportamiento cambió con el contexto económico, y un modelo entrenado con datos antiguos puede degradarse. Motiva evaluar una partición temporal y el monitoreo de *drift* de la última fase.
 
@@ -136,6 +142,8 @@ La tasa se multiplica por diez entre el primer tramo y el último, a la vez que 
 
 ![Variables numéricas según el resultado](figuras/02_numericas.png)
 
+**Figura 4.** Variables numéricas según el resultado del contacto.
+
 - **`age`:** la media casi no cambia, pero los extremos sí. Los menores de 26 años aceptan el 20,96 % de las veces y los de 60 o más, el 39,60 %. La relación tiene forma de U, así que un modelo lineal necesitará tramos de edad.
 - **`campaign`:** insistir no ayuda. En el primer contacto acepta el 13,04 %; con más de 10 contactos, el 3,11 %.
 - **`previous`:** quien ya fue contactado en campañas anteriores acepta más.
@@ -154,6 +162,8 @@ Quienes tienen `contacto_previo` igual a 1 aceptan el **63,83 %** de las veces, 
 ### Variables categóricas
 
 ![Tasa de aceptación por categoría](figuras/03_categoricas.png)
+
+**Figura 5.** Tasa de aceptación por categoría. La línea punteada es la tasa general.
 
 | Variable | Categorías con mayor tasa | Categorías con menor tasa | Lectura |
 |---|---|---|---|
@@ -185,6 +195,8 @@ Quienes tienen `contacto_previo` igual a 1 aceptan el **63,83 %** de las veces, 
 Se usa la **información mutua** entre cada variable y el objetivo, calculada con las 32.940 filas de entrenamiento. Mide cualquier tipo de dependencia, no solo la lineal, y sirve por igual para numéricas y categóricas.
 
 ![Ranking de variables por información mutua](figuras/05_ranking.png)
+
+**Figura 6.** Variables ordenadas por su información mutua con el objetivo, calculada solo con el conjunto de entrenamiento.
 
 | Posición | Variable | Información mutua | Grupo |
 |---:|---|---:|---|
@@ -222,6 +234,8 @@ Se usa la **información mutua** entre cada variable y el objetivo, calculada co
 
 ![Matriz de correlación](figuras/04_correlacion.png)
 
+**Figura 7.** Correlación de Pearson entre las variables numéricas y el objetivo.
+
 **Correlación con el objetivo**
 
 | Variable | Correlación de Pearson con `y` |
@@ -236,7 +250,7 @@ Se usa la **información mutua** entre cada variable y el objetivo, calculada co
 | `cons.conf.idx` | 0,05 |
 | `age` | 0,03 |
 
-- **Ninguna variable por sí sola supera 0,35** en valor absoluto: la señal está repartida y es moderada.
+- **Ninguna variable por sí sola llega a 0,36** en valor absoluto: la señal está repartida y es moderada.
 - **`age` parece irrelevante por su correlación de 0,03,** pero el análisis por tramos muestra que no lo es. La correlación lineal no detecta una relación en forma de U; la información mutua sí la ubica en la posición 11.
 
 **Redundancia entre variables explicativas**
@@ -249,7 +263,7 @@ Se usa la **información mutua** entre cada variable y el objetivo, calculada co
 | `emp.var.rate` y `cons.price.idx` | 0,78 |
 | `contacto_previo` y `previous` | 0,59 |
 
-Tres de los cinco indicadores económicos son casi la misma variable. En un modelo lineal, esa colinealidad vuelve inestables los coeficientes; se evaluará conservar solo `euribor3m` y `cons.conf.idx`, o usar regularización.
+Tres de los cinco indicadores económicos son casi la misma variable. En un modelo lineal, esa colinealidad vuelve inestables los coeficientes. La Fase 3 lo atacó por tres caminos, componentes principales, selección por información mutua y selección embebida con penalización L1, y los resultados están en el [reporte de la línea base](../modeling/baseline_models.md).
 
 ## Conclusiones para la fase de modelamiento
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -28,9 +29,17 @@ from depositos import __version__
 from depositos.preprocessing.caracteristicas import separar_entradas
 
 CARPETA_PREDETERMINADA = Path("models/despliegue")
+# Huella esperada del modelo, si el despliegue la fija fuera de la carpeta del
+# paquete. Es lo que convierte la comprobación en una defensa y no solo en una
+# detección de archivos truncados, porque el atacante que reescriba el modelo
+# también podría reescribir los metadatos que viven a su lado.
+VARIABLE_HUELLA = "DEPOSITOS_HUELLA"
 ARCHIVO_MODELO = "modelo.joblib"
 ARCHIVO_METADATOS = "metadatos.json"
 ARCHIVO_REFERENCIA = "referencia.json"
+# Versiones exactas con las que se creó el modelo, para que la imagen del
+# servicio instale esas y no unas cualesquiera que cumplan los mínimos.
+ARCHIVO_REQUISITOS = "requisitos.txt"
 
 # Proporción de clientes a la que alcanza la campaña, definida en el marco de
 # proyecto. El umbral de decisión es el puntaje que deja justo esa proporción.
@@ -135,6 +144,13 @@ def empaquetar(
     archivo_modelo = destino / ARCHIVO_MODELO
     joblib.dump(modelo, archivo_modelo)
 
+    requisitos = "\n".join(
+        f"{biblioteca}=={version}"
+        for biblioteca, version in _versiones().items()
+        if biblioteca != "python"
+    )
+    (destino / ARCHIVO_REQUISITOS).write_text(requisitos + "\n", encoding="utf-8")
+
     metadatos = {
         "nombre": "prediccion-depositos-bancarios",
         "version": version or __version__,
@@ -180,8 +196,10 @@ def cargar_paquete(carpeta: str | Path = CARPETA_PREDETERMINADA, verificar: bool
     """Carga el paquete de despliegue y comprueba la huella del modelo.
 
     Lanza ``FileNotFoundError`` si falta alguna pieza y ``ValueError`` si el
-    archivo del modelo no coincide con la huella registrada al empaquetar, que
-    es la señal de que se sirvió un archivo distinto del aprobado.
+    archivo del modelo no coincide con la huella esperada, que es la señal de
+    que se sirvió un archivo distinto del aprobado. La huella esperada se toma
+    de la variable ``DEPOSITOS_HUELLA`` si el despliegue la define, y si no de
+    los metadatos del propio paquete.
     """
     carpeta = Path(carpeta)
     archivo_metadatos = carpeta / ARCHIVO_METADATOS
@@ -195,7 +213,8 @@ def cargar_paquete(carpeta: str | Path = CARPETA_PREDETERMINADA, verificar: bool
     archivo_modelo = carpeta / metadatos["modelo"]["archivo"]
     if verificar:
         huella = _sha256(archivo_modelo)
-        if huella != metadatos["modelo"]["sha256"]:
+        esperada = os.environ.get(VARIABLE_HUELLA) or metadatos["modelo"]["sha256"]
+        if huella != esperada:
             raise ValueError(
                 f"El modelo de {archivo_modelo} no coincide con la huella registrada; "
                 "vuelva a empaquetar antes de servirlo."

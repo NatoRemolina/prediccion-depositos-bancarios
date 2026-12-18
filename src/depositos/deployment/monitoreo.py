@@ -140,6 +140,12 @@ def comparar(referencia: dict, entradas: pd.DataFrame, puntajes=None) -> dict:
         "filas": int(len(entradas)),
         "variables": dict(sorted(variables.items(), key=lambda par: -par[1]["psi"])),
     }
+    if not variables:
+        # Sin referencia no hay nada que comparar, y callarlo sería peor que
+        # avisar: un despliegue sin referencia parecería sano para siempre.
+        resultado["estado"] = "sin referencia"
+        resultado["umbrales"] = {"aviso": AVISO, "alerta": ALERTA}
+        return resultado
     if puntajes is not None and "puntaje" in referencia:
         descripcion = referencia["puntaje"]
         serie = pd.Series(np.asarray(puntajes), name="puntaje")

@@ -1,4 +1,4 @@
-# Despliegue local del servicio, equivalente al de producción.
+# Despliegue local de una réplica, igual a las que corren en producción.
 #
 #     docker compose up --build
 #
@@ -9,7 +9,7 @@
 services:
   api:
     build: .
-    image: depositos:1.0.0
+    image: depositos:0.1.0
     container_name: depositos-api
     ports:
       - "8000:8000"

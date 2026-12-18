@@ -10,8 +10,11 @@ El resultado de cada cliente trae tres cifras:
 * ``probabilidad``: la que estima el modelo.
 * ``decil``: el grupo que le corresponde dentro de la lista, donde el 1 reúne al
   10 % de mayor puntaje.
-* ``llamar``: si su probabilidad supera el umbral del paquete, el que deja al
-  20 % mejor puntuado de la población de entrenamiento.
+* ``supera_umbral``: si su probabilidad pasa el umbral del paquete, el que deja
+  al 20 % mejor puntuado de la población de entrenamiento.
+
+Antes de puntuar un archivo se comprueba que sus valores sean los que el modelo
+vio al entrenarse, con las categorías que el propio paquete guarda.
 """
 
 from __future__ import annotations
@@ -65,9 +68,16 @@ def construir_tabla(registros: list[dict], columnas_esperadas: list[str] | None 
     if faltantes:
         raise ValueError(f"Faltan columnas en los datos recibidos: {', '.join(faltantes)}")
 
-    hubo_contacto = tabla["pdays"] != CODIGO_SIN_CONTACTO
+    dias = pd.to_numeric(tabla["pdays"], errors="coerce")
+    if dias.isna().any():
+        filas = [str(i) for i in tabla.index[dias.isna()][:5]]
+        raise ValueError(
+            "La columna pdays debe ser numérica y no puede quedar vacía; "
+            f"revise las filas {', '.join(filas)}"
+        )
+    hubo_contacto = dias != CODIGO_SIN_CONTACTO
     tabla["contacto_previo"] = hubo_contacto.astype("int8")
-    tabla["dias_desde_contacto"] = tabla["pdays"].where(hubo_contacto).astype("float64")
+    tabla["dias_desde_contacto"] = dias.where(hubo_contacto).astype("float64")
     tabla = tabla.drop(columns=["pdays"])
 
     columnas = columnas_esperadas or [c for c in tabla.columns if c not in NO_SE_PIDEN]
@@ -75,6 +85,60 @@ def construir_tabla(registros: list[dict], columnas_esperadas: list[str] | None 
     if ausentes:
         raise ValueError(f"Faltan columnas que el modelo espera: {', '.join(ausentes)}")
     return tabla[columnas]
+
+
+# Rangos admitidos de las variables numéricas, los mismos del contrato del
+# servicio. Lo que queda fuera no es un cliente posible, es un dato mal cargado.
+RANGOS = {
+    "age": (17, 120),
+    "campaign": (1, 100),
+    "previous": (0, 50),
+    "euribor3m": (0, None),
+    "nr.employed": (0, None),
+}
+
+
+def validar_lote(tabla: pd.DataFrame, paquete: Paquete, maximo: int = 5) -> None:
+    """Comprueba que el lote trae valores que el modelo pueda interpretar.
+
+    El servicio web valida cada cliente con su contrato de datos antes de
+    puntuarlo. La puntuación por lotes recibe un archivo, no una petición, así
+    que la misma defensa se aplica aquí comparando contra las categorías que el
+    paquete guardó al empaquetarse y contra los rangos de las variables
+    numéricas. Lanza ``ValueError`` con los primeros problemas encontrados.
+    """
+    categorias = paquete.metadatos.get("entradas", {}).get("categorias", {})
+    problemas = []
+
+    for columna, admitidas in categorias.items():
+        if columna not in tabla.columns:
+            continue
+        vacias = int(tabla[columna].isna().sum())
+        if vacias:
+            problemas.append(f"{columna}: {vacias} valores vacíos")
+        vistas = {str(valor) for valor in tabla[columna].dropna().unique()}
+        desconocidas = sorted(vistas - set(admitidas))
+        if desconocidas:
+            problemas.append(
+                f"{columna}: valores que el modelo no vio al entrenarse, "
+                + ", ".join(desconocidas[:maximo])
+            )
+
+    for columna, (minimo, maximo_admitido) in RANGOS.items():
+        if columna not in tabla.columns:
+            continue
+        valores = pd.to_numeric(tabla[columna], errors="coerce")
+        fuera = valores.isna() & tabla[columna].notna()
+        if minimo is not None:
+            fuera |= valores < minimo
+        if maximo_admitido is not None:
+            fuera |= valores > maximo_admitido
+        if fuera.any():
+            filas = [str(i) for i in tabla.index[fuera][:maximo]]
+            problemas.append(f"{columna}: {int(fuera.sum())} valores fuera de rango, en las filas {', '.join(filas)}")
+
+    if problemas:
+        raise ValueError("El lote tiene datos que no se pueden puntuar: " + "; ".join(problemas[:maximo]))
 
 
 def asignar_deciles(probabilidades: np.ndarray, cortes: list[float]) -> np.ndarray:
@@ -104,25 +168,46 @@ def priorizar(resultado: pd.DataFrame, capacidad: float) -> pd.DataFrame:
     """
     if not 0 < capacidad <= 1:
         raise ValueError(f"La capacidad debe estar entre 0 y 1; se recibió {capacidad}")
-    ordenado = resultado.rename(columns={"llamar": "supera_umbral"}).copy()
+    if "supera_umbral" not in resultado.columns:
+        raise ValueError("La tabla recibida no viene de puntuar: le falta la columna supera_umbral")
+    ordenado = resultado.copy()
     ordenado["posicion"] = ordenado["probabilidad"].rank(ascending=False, method="first").astype(int)
-    cupo = max(1, int(round(len(ordenado) * capacidad)))
+    # Parte entera, no redondeo: la capacidad es un tope, de modo que un lote
+    # más pequeño que una llamada no obliga a llamar a nadie.
+    cupo = int(len(ordenado) * capacidad)
     ordenado["llamar"] = ordenado["posicion"] <= cupo
     return ordenado[["posicion", "probabilidad", "decil", "llamar", "supera_umbral"]]
 
 
-def puntuar(paquete: Paquete, registros: list[dict]) -> pd.DataFrame:
+def puntuar(paquete: Paquete, registros: list[dict], validar: bool = False) -> pd.DataFrame:
     """Devuelve una fila por cliente con su probabilidad, su decil y la decisión.
 
     Todos los clientes del lote se puntúan en una sola llamada al modelo, que es
     lo que mantiene el costo por cliente bajo cuando la lista es grande.
+
+    ``validar`` comprueba antes los valores recibidos. El servicio web no lo
+    necesita, porque su contrato de datos ya los rechazó; la puntuación por
+    lotes sí, porque lee un archivo.
     """
     tabla = construir_tabla(registros, paquete.columnas)
+    if validar:
+        validar_lote(tabla, paquete)
+    return puntuar_tabla(paquete, tabla)
+
+
+def puntuar_tabla(paquete: Paquete, tabla: pd.DataFrame) -> pd.DataFrame:
+    """Puntúa una tabla ya construida, para no armarla dos veces.
+
+    ``supera_umbral`` compara con la población de entrenamiento. La decisión de
+    a quién llamar en una campaña concreta la toma ``priorizar`` con la
+    capacidad del mes, porque el umbral absoluto no se sostiene mes a mes.
+    """
     probabilidades = paquete.modelo.predict_proba(tabla)[:, 1]
     return pd.DataFrame(
         {
             "probabilidad": probabilidades,
             "decil": asignar_deciles(probabilidades, paquete.cortes_de_decil),
-            "llamar": probabilidades >= paquete.umbral,
-        }
+            "supera_umbral": probabilidades >= paquete.umbral,
+        },
+        index=tabla.index,
     )
