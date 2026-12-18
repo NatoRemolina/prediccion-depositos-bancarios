@@ -9,7 +9,7 @@ Registro de las entregas del proyecto aplicado **Predicción de aceptación de d
 | 1 | Entendimiento del negocio y carga de datos | 26 de noviembre de 2026 | `fase-1` | ✅ Entregada |
 | 2 | Preprocesamiento y análisis exploratorio | 3 de diciembre de 2026 | `fase-2` | ✅ Entregada |
 | 3 | Modelamiento y extracción de características | 10 de diciembre de 2026 | `fase-3` | ✅ Entregada |
-| 4 | Despliegue | Por publicar | — | Pendiente |
+| 4 | Despliegue | 17 de diciembre de 2026 | `fase-4` | ✅ Entregada |
 | 5 | Evaluación y entrega final | Por publicar | — | Pendiente |
 
 Cada etiqueta marca el estado del repositorio al cierre de esa fase.
@@ -51,6 +51,18 @@ Cada etiqueta marca el estado del repositorio al cierre de esa fase.
 
 **Resultado:** potenciación de gradiente con captura de 0,670, lift de 3,35 y ROC AUC de 0,814 en la prueba. Cumple los tres criterios de éxito del marco de proyecto.
 
+## Fase 4 · Despliegue
+
+| Entregable pedido | Dónde está |
+|---|---|
+| Código de despliegue | [`src/depositos/deployment/`](../src/depositos/deployment/) · [`scripts/deployment/`](../scripts/deployment/) · [`Dockerfile`](../Dockerfile) · [`docker-compose.yml`](../docker-compose.yml) |
+| Documentación del despliegue | [`docs/deployment/deploymentdoc.md`](deployment/deploymentdoc.md) |
+| Documentación de la infraestructura | [`docs/deployment/infraestructura.md`](deployment/infraestructura.md) |
+| Índice de la fase, con la rúbrica | [`docs/deployment/README.md`](deployment/README.md) |
+| Notebook de la fase | [`Fase_4_Despliegue.ipynb`](../notebooks/Fase_4_Despliegue.ipynb) |
+
+**Resultado:** el modelo queda servido de dos formas, en línea y por lotes, sobre la misma imagen; 5.000 clientes se puntúan en 67 milisegundos con 278 MB de memoria, y cada lote se compara con la población de entrenamiento.
+
 ## Cómo comprobar una entrega
 
 Cada fase se puede reproducir desde un clon limpio con los comandos del [README](../README.md). Las pruebas automáticas se ejecutan con:
@@ -63,5 +75,5 @@ pytest
 Para ver el repositorio tal como quedó al cierre de una fase:
 
 ```bash
-git checkout fase-3
+git checkout fase-4
 ```

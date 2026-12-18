@@ -1,0 +1,20 @@
+# La imagen solo necesita el código, la configuración del paquete y el modelo
+# empaquetado. Todo lo demás queda fuera para que la construcción sea corta y
+# para no llevar datos de clientes a un registro de imágenes.
+.git/
+.github/
+data/
+docs/
+notebooks/
+tests/
+scripts/
+mlruns/
+mlartifacts/
+mlflow.db
+models/*
+!models/despliegue/
+**/__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.DS_Store

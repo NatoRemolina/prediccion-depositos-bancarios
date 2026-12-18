@@ -1,0 +1,28 @@
+# Despliegue local del servicio, equivalente al de producción.
+#
+#     docker compose up --build
+#
+# El modelo se monta como volumen de solo lectura: así una versión nueva del
+# modelo se publica sin reconstruir la imagen, y el contenedor no puede
+# modificar el archivo que está sirviendo.
+
+services:
+  api:
+    build: .
+    image: depositos:1.0.0
+    container_name: depositos-api
+    ports:
+      - "8000:8000"
+    environment:
+      DEPOSITOS_PAQUETE: /app/paquete
+      # Clave de acceso al servicio. Se toma del entorno o del archivo .env,
+      # nunca del repositorio.
+      DEPOSITOS_API_CLAVE: ${DEPOSITOS_API_CLAVE:-}
+    volumes:
+      - ./models/despliegue:/app/paquete:ro
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G

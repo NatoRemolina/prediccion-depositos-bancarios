@@ -1,7 +1,7 @@
 # Predicción de aceptación de depósitos a término
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-2a78d6)
-![Estado](https://img.shields.io/badge/Estado-Fase%203%20de%205-eb6834)
+![Estado](https://img.shields.io/badge/Estado-Fase%204%20de%205-eb6834)
 ![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-TDSP-5b6470)
 ![Datos](https://img.shields.io/badge/Datos-CC%20BY%204.0-5b6470)
 
@@ -46,7 +46,7 @@ El detalle de cada entrega, con sus fechas y entregables, está en la [bitácora
 | **1 · Entendimiento del negocio y carga de datos** | [Marco de proyecto](docs/business_understanding/project_charter.md) · [diccionario de datos](docs/data/data_dictionary.md) · [código de carga](src/depositos/database/carga.py) · [notebook](notebooks/Fase_1_Entendimiento_del_negocio_y_carga_de_datos.ipynb) | ✅ Entregada |
 | **2 · Preprocesamiento y análisis exploratorio** | [Reporte de datos](docs/data/data_summary.md) · [definición de los datos](docs/data/data_definition.md) · [preprocesamiento](src/depositos/preprocessing/limpieza.py) · [análisis exploratorio](src/depositos/visualization/eda.py) · [notebook](notebooks/Fase_2_Preprocesamiento_y_analisis_exploratorio.ipynb) | ✅ Entregada |
 | **3 · Modelamiento y extracción de características** | [Índice de la fase](docs/modeling/README.md) · [Reporte de la línea base](docs/modeling/baseline_models.md) · [reporte del modelo final](docs/modeling/model_report.md) · [extracción de características](src/depositos/preprocessing/caracteristicas.py) · [modelos](src/depositos/models/modelos.py) · [experimentos](src/depositos/training/experimentos.py) · [evaluación](src/depositos/evaluation/evaluacion.py) · [notebook](notebooks/Fase_3_Modelamiento_y_extraccion_de_caracteristicas.ipynb) | ✅ Entregada |
-| **4 · Despliegue** | Servicio web de predicción | Pendiente |
+| **4 · Despliegue** | [Índice de la fase](docs/deployment/README.md) · [documento de despliegue](docs/deployment/deploymentdoc.md) · [infraestructura y costos](docs/deployment/infraestructura.md) · [código de despliegue](src/depositos/deployment/) · [imagen](Dockerfile) · [notebook](notebooks/Fase_4_Despliegue.ipynb) | ✅ Entregada |
 | **5 · Evaluación y entrega final** | Evaluación frente a los criterios de éxito y reporte de salida | Pendiente |
 
 ## Resultados del modelo
@@ -114,6 +114,14 @@ python scripts/training/main.py           # compara modelos y guarda el modelo f
 python scripts/evaluation/main.py         # evalúa en la prueba y genera los reportes
 ```
 
+Para poner el modelo en servicio, después de entrenarlo:
+
+```bash
+pip install -e ".[api]"
+python scripts/deployment/empaquetar.py   # prepara el paquete de despliegue
+python scripts/deployment/main.py         # levanta el servicio en el puerto 8000
+```
+
 Salida esperada del preprocesamiento:
 
 ```text
@@ -159,13 +167,14 @@ flowchart LR
     E --> F[Análisis exploratorio<br>tablas y figuras]
     E --> G[Modelamiento<br>comparación y modelo final]
     G --> J[Evaluación en prueba<br>reportes y figuras]
-    G --> H[Despliegue]
-    H --> I[Evaluación y monitoreo]
-    style H stroke-dasharray: 5 5
+    G --> K[Empaquetado<br>modelo, umbral y referencia]
+    K --> L[Servicio web]
+    K --> M[Puntuación por lotes<br>y monitoreo]
+    M --> I[Evaluación y reentrenamiento]
     style I stroke-dasharray: 5 5
 ```
 
-Las etapas con borde punteado corresponden a las fases pendientes.
+La etapa con borde punteado corresponde a la fase pendiente.
 
 ## Estructura del repositorio
 
@@ -178,7 +187,7 @@ prediccion-depositos-bancarios/
 │   ├── business_understanding/   Marco de proyecto
 │   ├── data/                     Definición, diccionario y reporte de datos, con sus figuras
 │   ├── modeling/                 Reportes de la línea base y del modelo final, con sus figuras
-│   ├── deployment/               Documento de despliegue
+│   ├── deployment/               Documento de despliegue, infraestructura y ejemplos
 │   └── acceptance/               Reporte de salida
 ├── notebooks/                    Un notebook por fase, ejecutado y con salidas
 ├── scripts/                      Puntos de entrada ejecutables de cada etapa
@@ -188,6 +197,7 @@ prediccion-depositos-bancarios/
 │   ├── models/                   Definición de los modelos
 │   ├── training/                 Validación cruzada, comparación y ajuste
 │   ├── evaluation/               Métricas y evaluación final
+│   ├── deployment/               Empaquetado, servicio web, predicción y monitoreo
 │   └── visualization/            Tablas y figuras
 ├── tests/                        Pruebas automáticas
 └── pyproject.toml                Definición del paquete y sus dependencias
@@ -207,12 +217,15 @@ Las carpetas `data/` y `models/` no se versionan en Git: se generan con los scri
 | [Índice de la Fase 3](docs/modeling/README.md) | Cómo se relacionan los entregables de modelamiento con la rúbrica |
 | [Reporte de la línea base](docs/modeling/baseline_models.md) | Cómo rinden los modelos y las técnicas de características frente a la referencia |
 | [Reporte del modelo final](docs/modeling/model_report.md) | Qué modelo se eligió, cómo rinde en la prueba y cuáles son sus límites |
+| [Índice de la Fase 4](docs/deployment/README.md) | Cómo se relacionan los entregables de despliegue con la rúbrica |
+| [Documento de despliegue](docs/deployment/deploymentdoc.md) | Cómo se instala, se configura, se usa y se mantiene el modelo en producción |
+| [Infraestructura, costos y mantenimiento](docs/deployment/infraestructura.md) | Qué consume el servicio, cuánto cuesta, cómo crece y cómo se vigila |
 
 ## Calidad y reproducibilidad
 
 - **Datos verificables.** La carga valida columnas, tipos, número de filas y valores del objetivo, y registra la huella del archivo descargado.
 - **Preprocesamiento validado.** Una función comprueba el resultado y detiene el proceso si algo no cuadra.
-- **Pruebas automáticas.** 24 pruebas cubren el preprocesamiento, la extracción de características, las métricas y los modelos, sin necesidad de descargar datos:
+- **Pruebas automáticas.** 45 pruebas cubren el preprocesamiento, la extracción de características, las métricas, los modelos y el despliegue, sin necesidad de descargar datos:
 
 ```bash
 pip install -e ".[dev]"
@@ -235,8 +248,7 @@ pytest
 
 | Fase | Plan |
 |---|---|
-| 4 · Despliegue | Servicio web que carga `modelo_final.joblib`, recibe los datos de un cliente y devuelve su probabilidad de aceptación |
-| 5 · Evaluación | Monitoreo de cambios en los datos, plan de reentrenamiento, revisión por grupos de las variables sensibles y reporte de salida |
+| 5 · Evaluación y entrega final | Revisión por grupos de las variables sensibles, automatización del reentrenamiento, alertas del monitoreo en el tablero del área y reporte de salida |
 
 ## Autora y fuente de los datos
 
