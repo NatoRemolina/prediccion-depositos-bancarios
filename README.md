@@ -210,6 +210,7 @@ prediccion-depositos-bancarios/
 │   └── visualization/            Figuras de todos los reportes
 ├── tests/                        Pruebas automáticas
 ├── Dockerfile                    Imagen del servicio de predicción
+├── LICENSE                       Licencia MIT del código
 ├── docker-compose.yml            Despliegue local de una réplica
 └── pyproject.toml                Definición del paquete y sus dependencias
 ```
@@ -263,10 +264,10 @@ pytest
 |---|---|
 | 5 · Evaluación y entrega final | Revisión por grupos de las variables sensibles, automatización del reentrenamiento, alertas del monitoreo en el tablero del área y reporte de salida |
 
-## Autora y fuente de los datos
+## Autora, licencia y fuente de los datos
 
 **Natalia Patricia Remolina Rodríguez** · Diplomado en Machine Learning y Data Science Avanzado, Universidad Nacional de Colombia.
 
-Los datos se usan bajo licencia CC BY 4.0:
+El código de este repositorio se publica bajo la [licencia MIT](LICENSE). Los datos no son míos y conservan la suya, CC BY 4.0:
 
 > Moro, S., Rita, P. y Cortez, P. Bank Marketing. UCI Machine Learning Repository, 2014. <https://doi.org/10.24432/C5K306>
